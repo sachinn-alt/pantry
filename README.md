@@ -1,0 +1,243 @@
+# Pantry — Smart Kitchen Inventory, Expiry Tracker & Zero-Waste Meal Matcher
+
+**Pantry** is a practical, full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) application built to solve an everyday household problem: groceries silently expiring in the fridge while you still wonder what to cook with what you already have.
+
+---
+
+## Problem Statement
+
+Most people forget when fresh groceries expire and end up wasting food or over-buying ingredients they already own. **Pantry** keeps your Fridge, Freezer, and Pantry organized in one place:
+
+- Tracks item quantities, storage locations, low-stock thresholds, and best-by expiry dates.
+- Automatically flags **Expired**, **Expiring Soon (≤ 3 days)**, **Fresh**, and **Low Stock** items using UTC calendar-day boundaries.
+- Scores meals against your usable (non-expired) stock and gives priority boosts to recipes that rescue ingredients expiring soonest.
+- Deducts used ingredients (with metric/kitchen unit conversion like `g ↔ kg` and `ml ↔ L / cup / tbsp / tsp`) when you cook a meal and automatically adds low-stock or missing items to your **Shopping List**.
+
+---
+
+## Features & Functionality
+
+- **Kitchen Summary Dashboard**: Live counts for Items in Stock, Expiring Soon (≤ 3 days), Expired Items, and Shopping List items, plus a live MongoDB connection badge.
+- **Urgency-Sorted Inventory**:
+  - Search by item name or notes (`q`) and filter by `category`, `storage`, or `freshness`.
+  - Quick `+` / `-` stock quantity adjustments, inline delete confirmation, edit modal, and one-click `Add to List`.
+- **Zero-Waste Meal Matcher ("Cook Now")**:
+  - Singularizes/normalizes ingredient names (`Fresh Tomatoes`, `tomatoes` → `tomato`) so recipe ingredients match pantry items reliably.
+  - Excludes expired items from recipe matching, ranks `100% Ready` meals first, and highlights expiring-soon ingredients.
+  - **Cook & Deduct Stock**: Updates matching pantry stock in MongoDB (FIFO — expiring soonest first), triggers low-stock shopping flags automatically, and increments `timesCooked`.
+  - **Add Missing to Shopping List**: Adds any missing or expired recipe ingredients straight to the Restock Shopping List.
+  - **Add Custom Recipes**: Create and save custom recipes with structured ingredient quantities and cooking steps.
+- **Restock Shopping List**:
+  - Quick-add items directly to buy, view current stock, and click **Mark Bought** with purchased quantity to restock your pantry in one click.
+- **Validation & Error Handling**:
+  - Client-side form validation plus strict backend **Zod** validation on `params`, `query`, and `body`.
+  - Centralized Express error middleware returning uniform `{ success: false, error: { code, message, details } }` payloads.
+
+---
+
+## Technologies Used
+
+| Layer | Technologies |
+| --- | --- |
+| **Database** | MongoDB, Mongoose ODM (`PantryItem` & `Recipe` schemas, pre-validate normalization hooks, indexes) |
+| **Backend** | Node.js, Express.js, Zod, Helmet, CORS, Morgan, dotenv |
+| **Frontend** | React.js (v18), Vite, Lucide React, modular CSS variables |
+| **Testing** | Vitest, Supertest (API + live MongoDB integration), React Testing Library + jsdom |
+
+---
+
+## Application Architecture
+
+### High-Level Flow
+
+```text
+React SPA (Vite :5173)
+  │  /api/* proxy (HTTP JSON)
+  ▼
+Express Router (/api/health, /api/items, /api/recipes)
+  │
+  ├──► Zod Request Validation Middleware (params / query / body)
+  │
+  ├──► Controllers (asyncHandler)
+  │
+  ├──► Services
+  │      ├── itemService (freshness calculation, urgency sort, CRUD)
+  │      └── recipeService (ingredient matching, urgency scoring, unit conversion & cook deduction)
+  │
+  ├──► Mongoose Models (PantryItem & Recipe with normalizedName keys)
+  │
+  └──► Centralized Error Middleware (normalized HTTP error envelopes)
+```
+
+### Repository Structure
+
+```text
+pantry/
+├── package.json                     # Root workspace scripts (dev, seed, test, build)
+├── client/                          # React + Vite frontend
+│   ├── index.html
+│   ├── vite.config.js               # Dev proxy (/api -> :5000) + Vitest jsdom setup
+│   └── src/
+│       ├── api/http.js              # Fetch client + ApiError
+│       ├── components/              # SummaryBar, ItemFilters, PantryList, MealMatcher, ShoppingListView, Modals
+│       ├── constants/               # Categories, storage locations, units
+│       ├── styles/app.css           # Responsive kitchen console theme
+│       ├── tests/App.test.jsx       # React Testing Library workflow tests
+│       ├── utils/formatters.js      # Freshness badge & error formatters
+│       └── App.jsx
+└── server/                          # Node.js + Express + Mongoose API
+    ├── .env.example
+    └── src/
+        ├── config/                  # Environment loader & MongoDB connection lifecycle
+        ├── controllers/             # Thin HTTP handlers
+        ├── middleware/              # Zod request validator & centralized error handler
+        ├── models/                  # PantryItem & Recipe Mongoose schemas
+        ├── routes/                  # Modular Express routers
+        ├── seed/seedData.js         # Sample kitchen items & recipes CLI
+        ├── services/                # Freshness, meal matcher, unit conversion & CRUD services
+        ├── utils/                   # AppError, asyncHandler & ingredient normalization helpers
+        ├── validators/              # Zod schemas & regex escaping
+        ├── app.js                   # Express app factory
+        └── server.js                # Entry point & graceful shutdown
+    └── tests/api.test.js            # Supertest + MongoDB integration test suite
+```
+
+---
+
+## Setup & Installation
+
+### Prerequisites
+
+- **Node.js** `v18+` (verified on `v22.20.0`) and **npm**
+- **MongoDB** running locally (`mongodb://127.0.0.1:27017`) or a MongoDB Atlas URI
+
+### 1. Install Dependencies
+
+```bash
+npm run install:all
+```
+
+### 2. Configure Environment Variables
+
+Copy `server/.env.example` to `server/.env` (and optionally `client/.env.example` to `client/.env`):
+
+```env
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=mongodb://127.0.0.1:27017/pantry
+MONGODB_TEST_URI=mongodb://127.0.0.1:27017/pantry_test
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+### 3. Seed Sample Kitchen Data
+
+Populate MongoDB with 10 sample pantry items (including fresh, expiring-soon, expired, and low-stock examples) and 5 everyday recipes:
+
+```bash
+npm run seed
+```
+
+To clear and re-seed fresh relative expiry dates from `server/`:
+
+```bash
+node src/seed/seedData.js --reset
+```
+
+---
+
+## Running the Application & Tests
+
+### Run Full Stack
+
+```bash
+npm run dev
+```
+
+- **Frontend**: `http://localhost:5173`
+- **Backend API**: `http://localhost:5000/api`
+- **Health Check**: `http://localhost:5000/api/health`
+
+### Run Automated Tests
+
+```bash
+npm test
+```
+
+- `npm run test:server` — Runs Vitest + Supertest integration tests against `MONGODB_TEST_URI` (`pantry_test`), testing ingredient normalization, Zod validation, freshness classification, urgency sorting, meal scoring (excluding expired stock), metric/kitchen unit conversion (`kg → g`) during `cookRecipe`, and adding missing ingredients to the shopping list.
+- `npm run test:client` — Runs Vitest + React Testing Library UI tests covering Inventory rendering, Add Item validation/submission, Cook Now meal matching actions, and Shopping List restocking.
+
+### Production Frontend Build
+
+```bash
+npm run build
+```
+
+---
+
+## Screenshots & Demonstration
+
+> **[TODO before GitHub submission]:** Start the app with `npm run seed` and `npm run dev`, open `http://localhost:5173`, and add screenshots or a short screen recording here:
+> 1. Inventory tab showing expiring-soon & expired badges and quick quantity controls
+> 2. Cook Now tab showing 100% ready meals prioritizing expiring ingredients
+> 3. Shopping List tab showing quick add and Mark Bought restock flow
+>
+> Example:
+> ```markdown
+> ![Pantry Inventory](docs/screenshots/inventory.png)
+> ![Cook Now Meal Matcher](docs/screenshots/meal-matcher.png)
+> ```
+
+---
+
+## API Reference Summary
+
+| Method & Path | Purpose |
+| --- | --- |
+| `GET /api/health` | Check Express uptime and MongoDB connection state |
+| `GET /api/items` | List items (`q`, `category`, `storage`, `freshness`, `shoppingOnly`) + summary counts |
+| `POST /api/items` | Add a pantry or shopping-list item |
+| `GET /api/items/:id` | Get a single pantry item |
+| `PATCH /api/items/:id` | Update quantity, expiry date, shopping list flag, or item details |
+| `DELETE /api/items/:id` | Remove an item |
+| `GET /api/recipes` | List recipes scored and ranked against live usable pantry stock |
+| `POST /api/recipes` | Add a custom recipe |
+| `POST /api/recipes/:id/cook` | Deduct used ingredients (FIFO + unit conversion) and auto-flag low stock |
+| `POST /api/recipes/:id/shop-missing` | Add missing/expired recipe ingredients onto the shopping list |
+| `DELETE /api/recipes/:id` | Delete a recipe |
+
+---
+
+## Known Limitations
+
+1. **Single-Household Workspace (No Multi-User Auth)**: Designed as a fast single-kitchen MVP without user login/authentication; adding JWT accounts would allow shared family/flatmate pantries.
+2. **Unit Conversion Scope**: `cookRecipe` converts compatible mass (`g`/`kg`) and volume (`ml`/`L`/`cup`/`tbsp`/`tsp`) units automatically; incompatible dimension pairs (e.g., `pcs` vs `g`) are safely skipped without altering stock.
+3. **No Barcode / Receipt Scanner**: Items are entered manually rather than scanned via barcode/OCR APIs.
+4. **In-Memory Matching Scale**: Recipe scoring loads pantry items and recipes per request, which is fast for typical household sizes (tens to hundreds of records) rather than multi-tenant scale.
+
+---
+
+## AI Development Experience (Code0 VS Code Extension)
+
+> **[TODO before GitHub submission — Complete 3–5 tasks directly in VS Code using Code0 (`frigga.code0`) and replace the placeholder entries below with your actual observations and verifications]:**
+
+During development in VS Code, I used **Code0 (`frigga.code0`)** across the following tasks:
+
+### 1. Ingredient Normalization & Freshness Logic Review
+- **Code0 Task**: Opened `server/src/utils/pantryHelpers.js` in VS Code and asked Code0 to explain and review `normalizeIngredientName` and UTC day-boundary calculation in `computeFreshnessStatus`.
+- **What I Independently Verified**: *[TODO: Confirm plural inputs like `Tomatoes`, `Eggs`, and `Basmati Rice` plus UTC expiry edge cases (`daysRemaining === 0`, `-1`, `3`).]*
+- **Final Outcome**: *[TODO: Record what you verified or refined.]*
+
+### 2. Meal Matching & Unit Conversion Debugging
+- **Code0 Task**: Used Code0 on `server/src/services/recipeService.js` to trace how `convertToTargetUnit` and `cookRecipe` deduct `250 g` from `1 kg` and handle incompatible units (`pcs` vs `g`).
+- **What I Independently Verified**: *[TODO: Test clicking "Cook & Deduct Stock" in the UI or via API and verify MongoDB stock updates and low-stock shopping flags.]*
+- **Final Outcome**: *[TODO: Record the outcome.]*
+
+### 3. API Validation & Error Envelope Verification
+- **Code0 Task**: Inspected `server/src/middleware/validate.js` and `server/src/validators/itemValidator.js` with Code0 to check invalid ObjectIds, negative quantities, and malformed JSON handling.
+- **What I Independently Verified**: *[TODO: Send invalid payloads/IDs and check the `400 VALIDATION_ERROR` and `400 INVALID_JSON` responses.]*
+- **Final Outcome**: *[TODO: Record the outcome.]*
+
+### 4. React State Sync & Automated Test Expansion
+- **Code0 Task**: Used Code0 on `client/src/App.jsx` and `client/src/tests/App.test.jsx` to review how `refreshAll()` updates Inventory, Cook Now, and Shopping List counts together and add/verify a test case.
+- **What I Independently Verified**: *[TODO: Run `npm test` and confirm all backend and frontend tests pass.]*
+- **Final Outcome**: *[TODO: Record the outcome.]*
