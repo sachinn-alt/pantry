@@ -52,3 +52,9 @@ export const listRecipesQuerySchema = z.object({
     .optional()
     .transform((val) => val === 'true'),
 });
+
+export const cookRecipeSchema = z
+  .object({
+    servings: z.coerce.number().int().min(1).max(20).optional(),
+  })
+  .default({});

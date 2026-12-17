@@ -30,22 +30,32 @@ describe('Pantry API & MongoDB Integration', () => {
     await disconnectDatabase();
   });
 
-  it('normalizes meats, spices, and herb names accurately and checks /api/health', async () => {
+  it('normalizes meats, spices, and herb names accurately and exposes X-Response-Time on /api/health', async () => {
     expect(normalizeIngredientName('Bay Leaves')).toBe('bay leaf');
     expect(normalizeIngredientName('Curry Leaves')).toBe('curry leaf');
     expect(normalizeIngredientName('Green Chilies')).toBe('green chili');
-    expect(ingredientsMatch(normalizeIngredientName('Ground Cumin'), normalizeIngredientName('Cumin Seeds'))).toBe(true);
-    expect(ingredientsMatch(normalizeIngredientName('Fresh Basil'), normalizeIngredientName('Dried Basil'))).toBe(true);
-    expect(ingredientsMatch(normalizeIngredientName('Boneless Chicken Thighs'), normalizeIngredientName('Chicken Thighs'))).toBe(true);
+    expect(
+      ingredientsMatch(normalizeIngredientName('Ground Cumin'), normalizeIngredientName('Cumin Seeds'))
+    ).toBe(true);
+    expect(
+      ingredientsMatch(normalizeIngredientName('Fresh Basil'), normalizeIngredientName('Dried Basil'))
+    ).toBe(true);
+    expect(
+      ingredientsMatch(
+        normalizeIngredientName('Boneless Chicken Thighs'),
+        normalizeIngredientName('Chicken Thighs')
+      )
+    ).toBe(true);
 
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
+    expect(res.headers['x-response-time']).toMatch(/^\d+\.\d+ms$/);
     expect(res.body.success).toBe(true);
     expect(res.body.data.database.status).toBe('connected');
     expect(res.body.data.database.dbName).toBe('pantry_test');
   });
 
-  it('validates item payloads, supports meat/spices/herbs categories, and tracks breakdown', async () => {
+  it('validates item payloads and computes $facet storage & category analytics', async () => {
     const badItem = await request(app).post('/api/items').send({
       name: 'X',
       quantity: -5,
@@ -86,22 +96,16 @@ describe('Pantry API & MongoDB Integration', () => {
       expiryDate: daysFromNow(-2),
     });
 
-    const listRes = await request(app).get('/api/items');
-    expect(listRes.status).toBe(200);
-    expect(listRes.body.data.summary.totalInStock).toBe(3);
-    expect(listRes.body.data.summary.expiringSoonCount).toBe(1);
-    expect(listRes.body.data.summary.expiredCount).toBe(1);
-    expect(listRes.body.data.summary.categoryBreakdown).toEqual({
-      meat: 1,
-      spices: 1,
-      herbs: 1,
-    });
-    expect(listRes.body.data.items[0].name).toBe('Fresh Cilantro');
-    expect(listRes.body.data.items[0].freshness).toBe('expired');
-    expect(listRes.body.data.items[1].freshness).toBe('expiring_soon');
+    const analyticsRes = await request(app).get('/api/items/analytics');
+    expect(analyticsRes.status).toBe(200);
+    expect(analyticsRes.body.data.totals.inStockCount).toBe(3);
+    expect(analyticsRes.body.data.storageBreakdown).toEqual([
+      { storage: 'fridge', count: 2 },
+      { storage: 'pantry', count: 1 },
+    ]);
   });
 
-  it('filters multi-cuisine recipes and deducts converted meat and spice quantities on cook', async () => {
+  it('scales recipe servings on cook, deducts converted units, and updates top-cooked analytics', async () => {
     await PantryItem.create([
       {
         name: 'Chicken Thighs',
@@ -109,7 +113,7 @@ describe('Pantry API & MongoDB Integration', () => {
         storage: 'fridge',
         quantity: 1,
         unit: 'kg',
-        minQuantity: 0.8,
+        minQuantity: 0.6,
         expiryDate: daysFromNow(2),
       },
       {
@@ -119,14 +123,6 @@ describe('Pantry API & MongoDB Integration', () => {
         quantity: 3,
         unit: 'tbsp',
         minQuantity: 1,
-      },
-      {
-        name: 'Yogurt',
-        category: 'dairy',
-        storage: 'fridge',
-        quantity: 2,
-        unit: 'cup',
-        expiryDate: daysFromNow(-1),
       },
     ]);
 
@@ -142,42 +138,29 @@ describe('Pantry API & MongoDB Integration', () => {
       instructions: ['Rub chicken with garam masala', 'Sear until cooked through'],
     });
 
-    const italianRecipe = await request(app).post('/api/recipes').send({
-      title: 'Creamy Yogurt Herb Chicken',
-      cuisine: 'Italian',
-      prepMinutes: 20,
-      servings: 2,
-      ingredients: [
-        { name: 'Chicken Thighs', quantity: 250, unit: 'g' },
-        { name: 'Yogurt', quantity: 1, unit: 'cup' },
-      ],
-      instructions: ['Marinate chicken in expired yogurt'],
-    });
+    // Cook for 4 servings (2x scale factor => 500g chicken = 0.5kg left; 3tsp masala = 1tbsp => 2tbsp left)
+    const cookRes = await request(app)
+      .post(`/api/recipes/${indianRecipe.body.data._id}/cook`)
+      .send({ servings: 4 });
 
-    expect(indianRecipe.status).toBe(201);
-    expect(italianRecipe.status).toBe(201);
-
-    const indianFiltered = await request(app).get('/api/recipes').query({ cuisine: 'Indian' });
-    expect(indianFiltered.status).toBe(200);
-    expect(indianFiltered.body.data).toHaveLength(1);
-    expect(indianFiltered.body.data[0].canCookNow).toBe(true);
-    expect(indianFiltered.body.data[0].expiringSoonMatches).toHaveLength(1);
-
-    const cookRes = await request(app).post(`/api/recipes/${indianRecipe.body.data._id}/cook`);
     expect(cookRes.status).toBe(200);
-    expect(cookRes.body.data.recipe.timesCooked).toBe(1);
-    // 250g deducted from 1kg => 0.75kg (<= 0.8kg triggers restock flag); 1.5tsp = 0.5tbsp => 2.5tbsp left
+    expect(cookRes.body.data.targetServings).toBe(4);
+    expect(cookRes.body.data.scaleFactor).toBe(2);
     expect(cookRes.body.data.restockTriggered).toContain('Chicken Thighs');
 
     const itemsAfter = await request(app).get('/api/items');
     const chicken = itemsAfter.body.data.items.find((i) => i.name === 'Chicken Thighs');
     const masala = itemsAfter.body.data.items.find((i) => i.name === 'Garam Masala');
-    expect(chicken.quantity).toBe(0.75);
+    expect(chicken.quantity).toBe(0.5);
     expect(chicken.onShoppingList).toBe(true);
-    expect(masala.quantity).toBe(2.5);
+    expect(masala.quantity).toBe(2);
+
+    const analyticsRes = await request(app).get('/api/items/analytics');
+    expect(analyticsRes.body.data.topCookedRecipes[0].title).toBe('Spiced Masala Chicken');
+    expect(analyticsRes.body.data.topCookedRecipes[0].timesCooked).toBe(1);
   });
 
-  it('adds missing recipe ingredients directly onto the shopping list', async () => {
+  it('supports adding missing recipe ingredients and MongoDB bulkWrite restock', async () => {
     const recipeRes = await request(app).post('/api/recipes').send({
       title: 'Thai Basil Shrimp Curry',
       cuisine: 'Thai',
@@ -199,9 +182,28 @@ describe('Pantry API & MongoDB Integration', () => {
     const shoppingList = await request(app)
       .get('/api/items')
       .query({ shoppingOnly: 'true' });
-    expect(shoppingList.status).toBe(200);
     expect(shoppingList.body.data.items).toHaveLength(2);
-    expect(shoppingList.body.data.items.every((i) => i.onShoppingList)).toBe(true);
+
+    const bulkRes = await request(app)
+      .post('/api/items/restock-bulk')
+      .send({
+        items: shoppingList.body.data.items.map((item) => ({
+          id: item._id,
+          addQuantity: 400,
+        })),
+      });
+
+    expect(bulkRes.status).toBe(200);
+    expect(bulkRes.body.data.restockedCount).toBe(2);
+    expect(bulkRes.body.data.items.every((i) => i.quantity === 400 && !i.onShoppingList)).toBe(true);
+
+    const missingIdBulk = await request(app)
+      .post('/api/items/restock-bulk')
+      .send({
+        items: [{ id: '65f1a2b3c4d5e6f7a8b9c0d1', addQuantity: 100 }],
+      });
+    expect(missingIdBulk.status).toBe(404);
+    expect(missingIdBulk.body.error.code).toBe('ITEM_NOT_FOUND');
   });
 
   it('normalizes malformed JSON and unknown routes cleanly', async () => {

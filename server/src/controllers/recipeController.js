@@ -17,7 +17,7 @@ export const deleteRecipe = asyncHandler(async (req, res) => {
 });
 
 export const cookRecipe = asyncHandler(async (req, res) => {
-  const result = await recipeService.cookRecipe(req.validated.params.id);
+  const result = await recipeService.cookRecipe(req.validated.params.id, req.validated.body);
   res.json({ success: true, data: result });
 });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ITEM_CATEGORIES, STORAGE_LOCATIONS } from '../models/PantryItem.js';
+import { objectIdSchema } from './common.js';
 
 const nullableDateSchema = z
   .union([z.string().trim(), z.date(), z.null()])
@@ -71,4 +72,19 @@ export const listItemsQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((val) => val === 'true'),
+});
+
+export const bulkRestockSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: objectIdSchema,
+        addQuantity: z.coerce
+          .number({ invalid_type_error: 'Added quantity must be a number' })
+          .gt(0, 'Added quantity must be greater than zero')
+          .max(100000, 'Added quantity is unreasonably large'),
+      })
+    )
+    .min(1, 'Select at least one item to restock')
+    .max(50, 'Cannot restock more than 50 items at once'),
 });

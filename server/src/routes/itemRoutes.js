@@ -3,6 +3,7 @@ import * as itemController from '../controllers/itemController.js';
 import { validate } from '../middleware/validate.js';
 import { idParamsSchema } from '../validators/common.js';
 import {
+  bulkRestockSchema,
   createItemSchema,
   listItemsQuerySchema,
   updateItemSchema,
@@ -11,6 +12,8 @@ import {
 const router = Router();
 
 router.get('/', validate({ query: listItemsQuerySchema }), itemController.listItems);
+router.get('/analytics', itemController.getAnalytics);
+router.post('/restock-bulk', validate({ body: bulkRestockSchema }), itemController.bulkRestock);
 router.post('/', validate({ body: createItemSchema }), itemController.createItem);
 router.get('/:id', validate({ params: idParamsSchema }), itemController.getItem);
 router.patch(

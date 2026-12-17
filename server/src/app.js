@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { requestTiming } from './middleware/requestTiming.js';
 import apiRoutes from './routes/index.js';
 
 /**
@@ -13,11 +14,13 @@ import apiRoutes from './routes/index.js';
 export function createApp() {
   const app = express();
 
+  app.use(requestTiming);
   app.use(helmet());
   app.use(
     cors({
       origin: env.clientOrigin,
       methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      exposedHeaders: ['X-Response-Time'],
     })
   );
   app.use(express.json({ limit: '100kb' }));

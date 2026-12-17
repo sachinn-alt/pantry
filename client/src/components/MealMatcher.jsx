@@ -1,6 +1,20 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, Plus, ShoppingCart, Sparkles, Trash2, Utensils } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  Minus,
+  Plus,
+  ShoppingCart,
+  Sparkles,
+  Trash2,
+  Utensils,
+} from 'lucide-react';
 import { CUISINE_STYLES } from '../constants/pantryOptions.js';
+
+function formatScaledQty(quantity, baseServings, targetServings) {
+  const scaled = (quantity * targetServings) / (baseServings || 1);
+  return Number(scaled.toFixed(2));
+}
 
 export function MealMatcher({
   recipes,
@@ -8,6 +22,8 @@ export function MealMatcher({
   readyOnly,
   selectedCuisine,
   searchQuery,
+  lastCookReceipt,
+  onClearReceipt,
   onReadyOnlyChange,
   onCuisineChange,
   onSearchChange,
@@ -18,14 +34,31 @@ export function MealMatcher({
 }) {
   const [busyId, setBusyId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [servingsByRecipe, setServingsByRecipe] = useState({});
 
-  async function handleAction(recipeId, action) {
-    setBusyId(recipeId);
+  async function handleCook(recipe) {
+    const targetServings = servingsByRecipe[recipe._id] ?? recipe.servings;
+    setBusyId(recipe._id);
     try {
-      await action(recipeId);
+      await onCookRecipe(recipe._id, targetServings);
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function handleShopMissing(recipeId) {
+    setBusyId(recipeId);
+    try {
+      await onShopMissing(recipeId);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function adjustServings(recipe, delta) {
+    const current = servingsByRecipe[recipe._id] ?? recipe.servings;
+    const next = Math.min(20, Math.max(1, current + delta));
+    setServingsByRecipe((prev) => ({ ...prev, [recipe._id]: next }));
   }
 
   return (
@@ -85,7 +118,7 @@ export function MealMatcher({
         </div>
       </div>
 
-      <div className="pill-strip" role="group" aria-label="Quick cuisine filters">
+      <div className="pill-strip" style={{ marginBottom: '1rem' }} role="group" aria-label="Quick cuisine filters">
         <button
           type="button"
           className={`filter-pill ${selectedCuisine === '' ? 'active' : ''}`}
@@ -105,6 +138,32 @@ export function MealMatcher({
         ))}
       </div>
 
+      {lastCookReceipt ? (
+        <div className="cook-receipt" role="status" aria-label="Cook stock receipt">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong>
+              Cooked {lastCookReceipt.recipe.title} ({lastCookReceipt.targetServings} servings)
+            </strong>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onClearReceipt}>
+              Close Receipt
+            </button>
+          </div>
+          <ul>
+            {lastCookReceipt.deducted.map((d) => (
+              <li key={d.itemId}>
+                {d.name}: deducted <strong>{d.deductedAmount} {d.unit}</strong> (remaining:{' '}
+                {d.remainingQuantity} {d.unit})
+              </li>
+            ))}
+            {lastCookReceipt.skipped.map((s, idx) => (
+              <li key={idx} style={{ color: 'var(--text-muted)' }}>
+                Skipped {s.ingredient}: {s.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {loading ? (
         <div className="panel">
           <div className="empty-state">Matching recipes against your meats, spices, and herbs...</div>
@@ -123,6 +182,7 @@ export function MealMatcher({
         <div className="recipes-grid">
           {recipes.map((recipe) => {
             const isBusy = busyId === recipe._id;
+            const targetServings = servingsByRecipe[recipe._id] ?? recipe.servings;
             return (
               <article
                 key={recipe._id}
@@ -144,7 +204,31 @@ export function MealMatcher({
                       <Clock size={12} style={{ marginRight: 3, verticalAlign: '-1px' }} />
                       {recipe.prepMinutes}m
                     </span>
-                    <span className="tag">{recipe.servings} servings</span>
+
+                    <div className="servings-stepper" aria-label={`Servings for ${recipe.title}`}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '0.1rem 0.35rem' }}
+                        aria-label={`Decrease servings for ${recipe.title}`}
+                        disabled={targetServings <= 1}
+                        onClick={() => adjustServings(recipe, -1)}
+                      >
+                        <Minus size={11} />
+                      </button>
+                      <span>{targetServings} serv</span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '0.1rem 0.35rem' }}
+                        aria-label={`Increase servings for ${recipe.title}`}
+                        disabled={targetServings >= 20}
+                        onClick={() => adjustServings(recipe, 1)}
+                      >
+                        <Plus size={11} />
+                      </button>
+                    </div>
+
                     {recipe.expiringSoonMatches?.length > 0 ? (
                       <span className="badge tone-warning">
                         <Sparkles size={11} style={{ marginRight: 3 }} />
@@ -157,25 +241,29 @@ export function MealMatcher({
                   <div className="ingredient-chips">
                     {recipe.matchedIngredients?.map((ing, idx) => {
                       const expiring = ing.pantryFreshness === 'expiring_soon';
+                      const qty = formatScaledQty(ing.quantity, recipe.servings, targetServings);
                       return (
                         <span
                           key={`m-${idx}`}
                           className={`chip ${expiring ? 'chip-expiring' : 'chip-ok'}`}
                           title={expiring ? `Expiring in ${ing.daysRemaining}d` : 'In stock'}
                         >
-                          {ing.name} ({ing.quantity} {ing.unit})
+                          {ing.name} ({qty} {ing.unit})
                         </span>
                       );
                     })}
-                    {recipe.missingIngredients?.map((ing, idx) => (
-                      <span
-                        key={`x-${idx}`}
-                        className="chip chip-missing"
-                        title="Missing or expired"
-                      >
-                        Missing: {ing.name} ({ing.quantity} {ing.unit})
-                      </span>
-                    ))}
+                    {recipe.missingIngredients?.map((ing, idx) => {
+                      const qty = formatScaledQty(ing.quantity, recipe.servings, targetServings);
+                      return (
+                        <span
+                          key={`x-${idx}`}
+                          className="chip chip-missing"
+                          title="Missing or expired"
+                        >
+                          Missing: {ing.name} ({qty} {ing.unit})
+                        </span>
+                      );
+                    })}
                   </div>
 
                   <ol className="recipe-steps">
@@ -191,7 +279,7 @@ export function MealMatcher({
                       type="button"
                       className="btn btn-primary btn-sm"
                       disabled={isBusy || recipe.matchedIngredients.length === 0}
-                      onClick={() => handleAction(recipe._id, onCookRecipe)}
+                      onClick={() => handleCook(recipe)}
                     >
                       {recipe.canCookNow ? <CheckCircle2 size={14} /> : <Utensils size={14} />}
                       {isBusy ? 'Updating...' : 'Cook & Deduct Stock'}
@@ -202,7 +290,7 @@ export function MealMatcher({
                         type="button"
                         className="btn btn-secondary btn-sm"
                         disabled={isBusy}
-                        onClick={() => handleAction(recipe._id, onShopMissing)}
+                        onClick={() => handleShopMissing(recipe._id)}
                       >
                         <ShoppingCart size={14} />
                         Add Missing ({recipe.missingIngredients.length})

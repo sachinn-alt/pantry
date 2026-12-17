@@ -1,16 +1,27 @@
 import { useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, CheckCheck, Plus, Trash2 } from 'lucide-react';
 import { COMMON_UNITS, formatLabel } from '../constants/pantryOptions.js';
 import { formatApiError } from '../utils/formatters.js';
 
-export function ShoppingListView({ items, onRestockItem, onAddQuickItem, onRemoveFromList }) {
+export function ShoppingListView({
+  items,
+  onRestockItem,
+  onBulkRestock,
+  onAddQuickItem,
+  onRemoveFromList,
+}) {
   const [restockQty, setRestockQty] = useState({});
   const [quickName, setQuickName] = useState('');
   const [quickUnit, setQuickUnit] = useState('pcs');
   const [errorMsg, setErrorMsg] = useState('');
   const [submittingQuick, setSubmittingQuick] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const shoppingItems = items.filter((item) => item.onShoppingList);
+
+  function getTargetQty(item) {
+    return restockQty[item._id] ?? String(Math.max(1, item.minQuantity || 1));
+  }
 
   async function handleQuickAdd(event) {
     event.preventDefault();
@@ -41,10 +52,43 @@ export function ShoppingListView({ items, onRestockItem, onAddQuickItem, onRemov
     }
   }
 
+  async function handleRestockAll() {
+    setErrorMsg('');
+    const entries = [];
+    for (const item of shoppingItems) {
+      const parsed = Number.parseFloat(getTargetQty(item));
+      if (Number.isNaN(parsed) || parsed <= 0) {
+        setErrorMsg(`Invalid bought quantity for "${item.name}".`);
+        return;
+      }
+      entries.push({ id: item._id, addQuantity: parsed });
+    }
+
+    setBulkBusy(true);
+    try {
+      await onBulkRestock(entries);
+    } catch (error) {
+      setErrorMsg(formatApiError(error));
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   return (
     <section className="panel" aria-label="Shopping list">
       <div className="panel-header">
         <h2>Restock Shopping List ({shoppingItems.length})</h2>
+        {shoppingItems.length > 1 ? (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={bulkBusy}
+            onClick={handleRestockAll}
+          >
+            <CheckCheck size={14} />
+            {bulkBusy ? 'Restocking...' : `Restock All (${shoppingItems.length})`}
+          </button>
+        ) : null}
       </div>
 
       <div className="panel-body" style={{ borderBottom: '1px solid var(--border-color)' }}>
@@ -59,7 +103,7 @@ export function ShoppingListView({ items, onRestockItem, onAddQuickItem, onRemov
             aria-label="New shopping item name"
             className="input"
             style={{ flex: '1 1 220px' }}
-            placeholder="Quick add grocery item to buy (e.g. Olive Oil)..."
+            placeholder="Quick add grocery item to buy (e.g. Coconut Milk)..."
             value={quickName}
             onChange={(e) => setQuickName(e.target.value)}
           />
@@ -91,7 +135,7 @@ export function ShoppingListView({ items, onRestockItem, onAddQuickItem, onRemov
       ) : (
         <div className="shopping-list">
           {shoppingItems.map((item) => {
-            const targetQty = restockQty[item._id] ?? String(Math.max(1, item.minQuantity || 1));
+            const targetQty = getTargetQty(item);
             return (
               <div key={item._id} className="shopping-row">
                 <div>

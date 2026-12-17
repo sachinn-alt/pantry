@@ -6,7 +6,14 @@ import {
 
 const QUICK_PILL_CATEGORIES = ['meat', 'seafood', 'spices', 'herbs', 'produce', 'grains', 'dairy'];
 
-export function ItemFilters({ filters, summary, onChange, onReset }) {
+export function ItemFilters({
+  filters,
+  summary,
+  viewMode,
+  onViewModeChange,
+  onChange,
+  onReset,
+}) {
   const hasFilters = Boolean(
     filters.q || filters.category || filters.storage || filters.freshness
   );
@@ -76,29 +83,48 @@ export function ItemFilters({ filters, summary, onChange, onReset }) {
         </button>
       </section>
 
-      <div className="pill-strip" role="group" aria-label="Quick category filters">
-        <button
-          type="button"
-          className={`filter-pill ${filters.category === '' ? 'active' : ''}`}
-          onClick={() => onChange({ ...filters, category: '' })}
-        >
-          All ({summary?.totalInStock ?? 0})
-        </button>
-        {ITEM_CATEGORIES.filter((c) => QUICK_PILL_CATEGORIES.includes(c.value)).map((cat) => (
+      <div className="toolbar-row">
+        <div className="pill-strip" role="group" aria-label="Quick category filters">
           <button
-            key={cat.value}
             type="button"
-            className={`filter-pill ${filters.category === cat.value ? 'active' : ''}`}
-            onClick={() =>
-              onChange({
-                ...filters,
-                category: filters.category === cat.value ? '' : cat.value,
-              })
-            }
+            className={`filter-pill ${filters.category === '' ? 'active' : ''}`}
+            onClick={() => onChange({ ...filters, category: '' })}
           >
-            {cat.label} ({breakdown[cat.value] ?? 0})
+            All ({summary?.totalInStock ?? 0})
           </button>
-        ))}
+          {ITEM_CATEGORIES.filter((c) => QUICK_PILL_CATEGORIES.includes(c.value)).map((cat) => (
+            <button
+              key={cat.value}
+              type="button"
+              className={`filter-pill ${filters.category === cat.value ? 'active' : ''}`}
+              onClick={() =>
+                onChange({
+                  ...filters,
+                  category: filters.category === cat.value ? '' : cat.value,
+                })
+              }
+            >
+              {cat.label} ({breakdown[cat.value] ?? 0})
+            </button>
+          ))}
+        </div>
+
+        <div className="view-switch" role="group" aria-label="Inventory layout switcher">
+          <button
+            type="button"
+            className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => onViewModeChange('grid')}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            className={`view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => onViewModeChange('table')}
+          >
+            Table
+          </button>
+        </div>
       </div>
     </>
   );

@@ -6,6 +6,7 @@ import { formatFreshnessBadge } from '../utils/formatters.js';
 export function PantryList({
   items,
   loading,
+  viewMode = 'grid',
   onAdjustQuantity,
   onToggleShopping,
   onEditItem,
@@ -35,6 +36,140 @@ export function PantryList({
     );
   }
 
+  function renderDeleteControl(item) {
+    if (confirmDeleteId === item._id) {
+      return (
+        <>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => {
+              onDeleteItem(item._id);
+              setConfirmDeleteId(null);
+            }}
+          >
+            Confirm
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setConfirmDeleteId(null)}
+          >
+            Cancel
+          </button>
+        </>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        className="btn btn-danger-outline btn-sm"
+        aria-label={`Delete ${item.name}`}
+        onClick={() => setConfirmDeleteId(item._id)}
+      >
+        <Trash2 size={13} />
+      </button>
+    );
+  }
+
+  if (viewMode === 'table') {
+    return (
+      <section className="panel" aria-label="Pantry inventory table">
+        <div className="table-wrap">
+          <table className="inventory-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Storage</th>
+                <th>Quantity</th>
+                <th>Freshness</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => {
+                const badge = formatFreshnessBadge(item);
+                const step = ['kg', 'l'].includes(item.unit.toLowerCase()) ? 0.5 : 1;
+                return (
+                  <tr key={item._id}>
+                    <td>
+                      <strong>{item.name}</strong>
+                      {item.notes ? (
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          {item.notes}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td>
+                      <span className="tag">{formatLabel(item.category)}</span>
+                    </td>
+                    <td>{formatLabel(item.storage)}</td>
+                    <td>
+                      <div className="qty-controls">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          aria-label={`Decrease ${item.name} quantity`}
+                          disabled={item.quantity <= 0}
+                          onClick={() =>
+                            onAdjustQuantity(
+                              item,
+                              Math.max(0, Number((item.quantity - step).toFixed(2)))
+                            )
+                          }
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <span style={{ minWidth: 58, textAlign: 'center', fontWeight: 600 }}>
+                          {item.quantity} {item.unit}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          aria-label={`Increase ${item.name} quantity`}
+                          onClick={() =>
+                            onAdjustQuantity(item, Number((item.quantity + step).toFixed(2)))
+                          }
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`badge tone-${badge.tone}`}>{badge.label}</span>
+                    </td>
+                    <td>
+                      <div style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => onToggleShopping(item)}
+                        >
+                          {item.onShoppingList ? 'In List' : '+ List'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          aria-label={`Edit ${item.name}`}
+                          onClick={() => onEditItem(item)}
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        {renderDeleteControl(item)}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="pantry-grid" aria-label="Pantry inventory">
       {items.map((item) => {
@@ -61,7 +196,13 @@ export function PantryList({
               </div>
 
               {item.notes ? (
-                <p style={{ margin: '0.5rem 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                <p
+                  style={{
+                    margin: '0.5rem 0 0',
+                    fontSize: '0.82rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
                   {item.notes}
                 </p>
               ) : null}
@@ -120,36 +261,7 @@ export function PantryList({
                     <Pencil size={13} />
                   </button>
 
-                  {confirmDeleteId === item._id ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => {
-                          onDeleteItem(item._id);
-                          setConfirmDeleteId(null);
-                        }}
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-danger-outline btn-sm"
-                      aria-label={`Delete ${item.name}`}
-                      onClick={() => setConfirmDeleteId(item._id)}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  )}
+                  {renderDeleteControl(item)}
                 </div>
               </div>
             </div>

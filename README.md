@@ -17,23 +17,22 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
 
 ## Features & Functionality
 
-- **Kitchen Summary Dashboard**: Live counts for Items in Stock, Expiring Soon (≤ 3 days), Expired Items, and Shopping List items, plus a live MongoDB connection badge.
+- **Kitchen Summary & MongoDB `$facet` Analytics**: Live counts for Items in Stock, Expiring Soon (≤ 3 days), Expired Items, and Shopping List items, plus a storage distribution bar (`Fridge`, `Freezer`, `Pantry`, `Counter`), Most Cooked Dishes, and live API latency (`X-Response-Time`).
+- **Dark / Light Theme & Grid / Table Views**: Persistent Light/Dark theme toggle (`localStorage`) and Grid vs Compact Table layout switcher on the Inventory tab.
 - **Urgency-Sorted Inventory Across Meats, Seafood, Spices & Herbs**:
   - Dedicated categories for **Meat & Poultry**, **Seafood**, **Spices & Masalas**, **Fresh & Dried Herbs**, **Produce**, **Dairy & Eggs**, **Grains & Pasta**, and **Oils & Sauces**.
-  - Quick category filter pills with live stock counts, keyword search (`q`), storage filter, and freshness filter.
+  - Quick category filter pills with live stock counts, `AbortController`-backed keyword search (`q`), storage filter, and freshness filter.
   - Quick `+` / `-` stock quantity adjustments, inline delete confirmation, edit modal, and one-click `Add to List`.
 - **Global Cuisine Meal Matcher ("Cook Now")**:
   - Filter across **10 cuisine styles** (`Indian`, `Italian`, `Mexican`, `East Asian`, `Thai`, `Mediterranean`, `Middle Eastern`, `American`, `French`, `Fusion`) and search by dish, meat, herb, or spice.
   - Smart ingredient normalization handles plurals (`Bay Leaves` → `bay leaf`, `Green Chilies` → `green chili`) and prep modifiers (`Ground Cumin` ↔ `Cumin Seeds`, `Fresh Basil` ↔ `Dried Basil`, `Boneless Chicken Thighs` ↔ `Chicken Thighs`).
   - Excludes expired stock, ranks `100% Ready` dishes first, and gives priority boosts to recipes rescuing expiring-soon meats, herbs, or produce.
-  - **Cook & Deduct Stock**: Updates matching pantry stock in MongoDB (FIFO — expiring soonest first, with metric/kitchen unit conversion including `tsp ↔ tbsp` and `g ↔ kg`), auto-flags low stock, and increments `timesCooked`.
-  - **Add Missing to Shopping List**: Adds any missing or expired recipe ingredients straight to the Restock Shopping List.
-  - **Add Custom Recipes**: Create and save custom recipes with structured ingredient quantities and cooking steps.
-- **Restock Shopping List**:
-  - Quick-add items directly to buy, view current stock, and click **Mark Bought** with purchased quantity to restock your pantry in one click.
-- **Validation & Error Handling**:
-  - Client-side form validation plus strict backend **Zod** validation on `params`, `query`, and `body`.
-  - Centralized Express error middleware returning uniform `{ success: false, error: { code, message, details } }` payloads.
+  - **Dynamic Servings Scaler & Cook Receipt**: Adjust target servings (`-` / `+`) to scale ingredient quantities live and deduct scaled stock in MongoDB (FIFO expiry priority + `tsp ↔ tbsp` / `g ↔ kg` unit conversion), returning a live Cook Receipt.
+  - **Add Missing to Shopping List & Custom Recipes**: Queue missing ingredients onto the Shopping List or create custom multi-cuisine recipes.
+- **Restock Shopping List & Bulk Restock**:
+  - Quick-add items directly to buy, mark individual items bought, or click **Restock All** (`POST /api/items/restock-bulk` via MongoDB `bulkWrite`).
+- **Validation, Timing & Error Handling**:
+  - Custom `requestTiming` middleware exposing `X-Response-Time`, client-side validation + strict backend **Zod** validation, and unified `{ success: false, error: { code, message, details } }` error envelopes.
 
 ---
 
@@ -197,13 +196,15 @@ npm run build
 | --- | --- |
 | `GET /api/health` | Check Express uptime and MongoDB connection state |
 | `GET /api/items` | List items (`q`, `category`, `storage`, `freshness`, `shoppingOnly`) + summary counts |
+| `GET /api/items/analytics` | Storage/category distribution via MongoDB `$facet` + top cooked dishes |
+| `POST /api/items/restock-bulk` | Atomically restock multiple shopping items via MongoDB `bulkWrite` |
 | `POST /api/items` | Add a pantry or shopping-list item |
 | `GET /api/items/:id` | Get a single pantry item |
 | `PATCH /api/items/:id` | Update quantity, expiry date, shopping list flag, or item details |
 | `DELETE /api/items/:id` | Remove an item |
-| `GET /api/recipes` | List recipes scored and ranked against live usable pantry stock |
-| `POST /api/recipes` | Add a custom recipe |
-| `POST /api/recipes/:id/cook` | Deduct used ingredients (FIFO + unit conversion) and auto-flag low stock |
+| `GET /api/recipes` | List recipes (`q`, `cuisine`, `readyOnly`) scored against live pantry stock |
+| `POST /api/recipes` | Add a custom multi-cuisine recipe |
+| `POST /api/recipes/:id/cook` | Deduct scaled ingredients (`{ servings }`) and auto-flag low stock |
 | `POST /api/recipes/:id/shop-missing` | Add missing/expired recipe ingredients onto the shopping list |
 | `DELETE /api/recipes/:id` | Delete a recipe |
 

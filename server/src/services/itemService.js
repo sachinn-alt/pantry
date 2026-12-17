@@ -1,4 +1,5 @@
 import { PantryItem } from '../models/PantryItem.js';
+import { Recipe } from '../models/Recipe.js';
 import { AppError } from '../utils/AppError.js';
 import { computeFreshnessStatus } from '../utils/pantryHelpers.js';
 import { escapeRegex } from '../validators/common.js';
@@ -118,4 +119,112 @@ export async function deleteItem(id) {
     throw new AppError('Pantry item not found', 404, 'ITEM_NOT_FOUND');
   }
   return { deletedId: id };
+}
+
+/**
+ * Computes storage and category distribution via a single MongoDB $facet aggregation
+ * alongside the most frequently cooked recipes.
+ */
+export async function getInventoryAnalytics() {
+  const [facetResult, topCookedRecipes] = await Promise.all([
+    PantryItem.aggregate([
+      {
+        $facet: {
+          storageBreakdown: [
+            { $match: { quantity: { $gt: 0 } } },
+            { $group: { _id: '$storage', count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+          ],
+          categoryBreakdown: [
+            { $match: { quantity: { $gt: 0 } } },
+            { $group: { _id: '$category', count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+          ],
+          totals: [
+            {
+              $group: {
+                _id: null,
+                totalDocuments: { $sum: 1 },
+                inStockCount: { $sum: { $cond: [{ $gt: ['$quantity', 0] }, 1, 0] } },
+                outOfStockCount: { $sum: { $cond: [{ $lte: ['$quantity', 0] }, 1, 0] } },
+                shoppingListCount: { $sum: { $cond: ['$onShoppingList', 1, 0] } },
+              },
+            },
+          ],
+        },
+      },
+    ]),
+    Recipe.find({ timesCooked: { $gt: 0 } })
+      .sort({ timesCooked: -1, title: 1 })
+      .limit(5)
+      .select('title cuisine timesCooked prepMinutes')
+      .lean(),
+  ]);
+
+  const facets = facetResult[0] ?? {};
+  const totals = facets.totals?.[0] ?? {
+    totalDocuments: 0,
+    inStockCount: 0,
+    outOfStockCount: 0,
+    shoppingListCount: 0,
+  };
+
+  return {
+    storageBreakdown: (facets.storageBreakdown ?? []).map((entry) => ({
+      storage: entry._id,
+      count: entry.count,
+    })),
+    categoryBreakdown: (facets.categoryBreakdown ?? []).map((entry) => ({
+      category: entry._id,
+      count: entry.count,
+    })),
+    totals: {
+      totalDocuments: totals.totalDocuments,
+      inStockCount: totals.inStockCount,
+      outOfStockCount: totals.outOfStockCount,
+      shoppingListCount: totals.shoppingListCount,
+    },
+    topCookedRecipes,
+  };
+}
+
+/**
+ * Restocks multiple shopping-list items atomically using MongoDB bulkWrite.
+ */
+export async function bulkRestockItems(entries) {
+  const uniqueIds = [...new Set(entries.map((entry) => entry.id))];
+  const existingDocs = await PantryItem.find({ _id: { $in: uniqueIds } }).lean();
+
+  if (existingDocs.length !== uniqueIds.length) {
+    throw new AppError(
+      'One or more selected pantry items no longer exist',
+      404,
+      'ITEM_NOT_FOUND'
+    );
+  }
+
+  const quantityMap = new Map(existingDocs.map((doc) => [String(doc._id), doc]));
+  const operations = entries.map((entry) => {
+    const current = quantityMap.get(entry.id);
+    const nextQuantity = Number((current.quantity + entry.addQuantity).toFixed(2));
+    return {
+      updateOne: {
+        filter: { _id: entry.id },
+        update: {
+          $set: {
+            quantity: nextQuantity,
+            onShoppingList: false,
+          },
+        },
+      },
+    };
+  });
+
+  await PantryItem.bulkWrite(operations, { ordered: true });
+  const updated = await PantryItem.find({ _id: { $in: uniqueIds } }).lean();
+
+  return {
+    restockedCount: updated.length,
+    items: updated.map((doc) => enrichItem(doc)),
+  };
 }

@@ -13,8 +13,14 @@ export class ApiError extends Error {
   }
 }
 
+let lastResponseTime = null;
+
+export function getLastResponseTime() {
+  return lastResponseTime;
+}
+
 async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, params } = options;
+  const { method = 'GET', body, params, signal } = options;
   const query = new URLSearchParams();
 
   if (params) {
@@ -33,10 +39,19 @@ async function apiRequest(path, options = {}) {
     response = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
+      signal,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-  } catch {
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw error;
+    }
     throw new ApiError('Unable to reach Pantry API server. Check that the backend is running.', 0);
+  }
+
+  const timingHeader = response.headers?.get?.('X-Response-Time');
+  if (timingHeader) {
+    lastResponseTime = timingHeader;
   }
 
   const payload = await response.json().catch(() => null);
@@ -56,13 +71,19 @@ async function apiRequest(path, options = {}) {
 
 export const api = {
   getHealth: () => apiRequest('/health'),
-  listItems: (params) => apiRequest('/items', { params }),
+  getAnalytics: (signal) => apiRequest('/items/analytics', { signal }),
+  listItems: (params, signal) => apiRequest('/items', { params, signal }),
   createItem: (body) => apiRequest('/items', { method: 'POST', body }),
   updateItem: (id, body) => apiRequest(`/items/${id}`, { method: 'PATCH', body }),
+  bulkRestock: (items) => apiRequest('/items/restock-bulk', { method: 'POST', body: { items } }),
   deleteItem: (id) => apiRequest(`/items/${id}`, { method: 'DELETE' }),
-  listRecipes: (params) => apiRequest('/recipes', { params }),
+  listRecipes: (params, signal) => apiRequest('/recipes', { params, signal }),
   createRecipe: (body) => apiRequest('/recipes', { method: 'POST', body }),
   deleteRecipe: (id) => apiRequest(`/recipes/${id}`, { method: 'DELETE' }),
-  cookRecipe: (id) => apiRequest(`/recipes/${id}/cook`, { method: 'POST' }),
+  cookRecipe: (id, servings) =>
+    apiRequest(`/recipes/${id}/cook`, {
+      method: 'POST',
+      body: servings ? { servings } : {},
+    }),
   shopMissingIngredients: (id) => apiRequest(`/recipes/${id}/shop-missing`, { method: 'POST' }),
 };

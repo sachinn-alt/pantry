@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Leaf, Plus, ShoppingCart, UtensilsCrossed } from 'lucide-react';
-import { api } from './api/http.js';
+import { Leaf, Moon, Plus, ShoppingCart, Sun, UtensilsCrossed } from 'lucide-react';
+import { api, getLastResponseTime } from './api/http.js';
+import { AnalyticsPanel } from './components/AnalyticsPanel.jsx';
 import { ItemFilters } from './components/ItemFilters.jsx';
 import { ItemFormModal } from './components/ItemFormModal.jsx';
 import { MealMatcher } from './components/MealMatcher.jsx';
@@ -17,12 +18,23 @@ const DEFAULT_FILTERS = {
   freshness: '',
 };
 
+function readInitialTheme() {
+  try {
+    return localStorage.getItem('pantry-theme') === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
 export function App() {
+  const [theme, setTheme] = useState(readInitialTheme);
   const [activeTab, setActiveTab] = useState('inventory');
+  const [viewMode, setViewMode] = useState('grid');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [items, setItems] = useState([]);
   const [allItems, setAllItems] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [loadingItems, setLoadingItems] = useState(true);
 
   const [recipes, setRecipes] = useState([]);
@@ -30,23 +42,46 @@ export function App() {
   const [readyOnly, setReadyOnly] = useState(false);
   const [selectedCuisine, setSelectedCuisine] = useState('');
   const [recipeQuery, setRecipeQuery] = useState('');
+  const [lastCookReceipt, setLastCookReceipt] = useState(null);
 
   const [health, setHealth] = useState(null);
+  const [apiLatency, setApiLatency] = useState(null);
   const [banner, setBanner] = useState(null);
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [recipeModalOpen, setRecipeModalOpen] = useState(false);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('pantry-theme', theme);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }, [theme]);
+
   const loadHealth = useCallback(async () => {
     try {
       const data = await api.getHealth();
       setHealth(data);
+      setApiLatency(getLastResponseTime());
     } catch {
       setHealth({ database: { status: 'disconnected' } });
     }
   }, []);
 
-  const loadItems = useCallback(async (activeFilters) => {
+  const loadAnalytics = useCallback(async (signal) => {
+    try {
+      const data = await api.getAnalytics?.(signal);
+      if (data) setAnalytics(data);
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        // Non-blocking analytics panel
+      }
+    }
+  }, []);
+
+  const loadItems = useCallback(async (activeFilters, signal) => {
     setLoadingItems(true);
     try {
       const hasFilter = Boolean(
@@ -56,30 +91,39 @@ export function App() {
           activeFilters.freshness
       );
       const [filteredData, unfilteredData] = await Promise.all([
-        api.listItems(activeFilters),
-        hasFilter ? api.listItems({}) : Promise.resolve(null),
+        api.listItems(activeFilters, signal),
+        hasFilter ? api.listItems({}, signal) : Promise.resolve(null),
       ]);
       setItems(filteredData.items);
       setSummary(filteredData.summary);
       setAllItems(unfilteredData ? unfilteredData.items : filteredData.items);
+      setApiLatency(getLastResponseTime());
     } catch (error) {
-      setBanner({ type: 'error', text: formatApiError(error) });
+      if (error?.name !== 'AbortError') {
+        setBanner({ type: 'error', text: formatApiError(error) });
+      }
     } finally {
       setLoadingItems(false);
     }
   }, []);
 
-  const loadRecipes = useCallback(async (q, cuisine, onlyReady) => {
+  const loadRecipes = useCallback(async (q, cuisine, onlyReady, signal) => {
     setLoadingRecipes(true);
     try {
-      const data = await api.listRecipes({
-        ...(q ? { q } : {}),
-        ...(cuisine ? { cuisine } : {}),
-        ...(onlyReady ? { readyOnly: 'true' } : {}),
-      });
+      const data = await api.listRecipes(
+        {
+          ...(q ? { q } : {}),
+          ...(cuisine ? { cuisine } : {}),
+          ...(onlyReady ? { readyOnly: 'true' } : {}),
+        },
+        signal
+      );
       setRecipes(data);
+      setApiLatency(getLastResponseTime());
     } catch (error) {
-      setBanner({ type: 'error', text: formatApiError(error) });
+      if (error?.name !== 'AbortError') {
+        setBanner({ type: 'error', text: formatApiError(error) });
+      }
     } finally {
       setLoadingRecipes(false);
     }
@@ -90,21 +134,34 @@ export function App() {
   }, [loadHealth]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadItems(filters);
+      loadItems(filters, controller.signal);
+      loadAnalytics(controller.signal);
     }, 150);
-    return () => clearTimeout(timer);
-  }, [filters, loadItems]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filters, loadItems, loadAnalytics]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadRecipes(recipeQuery, selectedCuisine, readyOnly);
+      loadRecipes(recipeQuery, selectedCuisine, readyOnly, controller.signal);
     }, 150);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [recipeQuery, selectedCuisine, readyOnly, loadRecipes]);
 
   async function refreshAll() {
-    await Promise.all([loadItems(filters), loadRecipes(recipeQuery, selectedCuisine, readyOnly)]);
+    await Promise.all([
+      loadItems(filters),
+      loadRecipes(recipeQuery, selectedCuisine, readyOnly),
+      loadAnalytics(),
+    ]);
   }
 
   async function handleSaveItem(payload, itemId) {
@@ -165,6 +222,15 @@ export function App() {
     }
   }
 
+  async function handleBulkRestock(entries) {
+    const result = await api.bulkRestock(entries);
+    setBanner({
+      type: 'success',
+      text: `Restocked ${result.restockedCount} item(s) in MongoDB.`,
+    });
+    await refreshAll();
+  }
+
   async function handleRemoveFromShoppingList(item) {
     try {
       await api.updateItem(item._id, { onShoppingList: false });
@@ -174,16 +240,17 @@ export function App() {
     }
   }
 
-  async function handleCookRecipe(recipeId) {
+  async function handleCookRecipe(recipeId, targetServings) {
     try {
-      const result = await api.cookRecipe(recipeId);
+      const result = await api.cookRecipe(recipeId, targetServings);
+      setLastCookReceipt(result);
       const restockNote =
         result.restockTriggered.length > 0
-          ? ` Added low-stock items to Shopping List: ${result.restockTriggered.join(', ')}.`
+          ? ` Low-stock items flagged on Shopping List: ${result.restockTriggered.join(', ')}.`
           : '';
       setBanner({
         type: 'success',
-        text: `Cooked "${result.recipe.title}" and deducted ${result.deducted.length} pantry item(s).${restockNote}`,
+        text: `Cooked "${result.recipe.title}" (${result.targetServings} servings) and deducted ${result.deducted.length} pantry item(s).${restockNote}`,
       });
       await refreshAll();
     } catch (error) {
@@ -207,14 +274,14 @@ export function App() {
   async function handleCreateRecipe(payload) {
     const created = await api.createRecipe(payload);
     setBanner({ type: 'success', text: `Saved recipe "${created.title}".` });
-    await loadRecipes(recipeQuery, selectedCuisine, readyOnly);
+    await refreshAll();
   }
 
   async function handleDeleteRecipe(id) {
     try {
       await api.deleteRecipe(id);
       setBanner({ type: 'success', text: 'Recipe deleted.' });
-      await loadRecipes(recipeQuery, selectedCuisine, readyOnly);
+      await refreshAll();
     } catch (error) {
       setBanner({ type: 'error', text: formatApiError(error) });
     }
@@ -233,7 +300,7 @@ export function App() {
             </div>
             <div>
               <h1>Pantry</h1>
-              <p>Kitchen Inventory, Expiry Alerts &amp; Zero-Waste Meals</p>
+              <p>Kitchen Inventory, Expiry Alerts &amp; Multi-Cuisine Meal Matcher</p>
             </div>
           </div>
 
@@ -264,8 +331,19 @@ export function App() {
               </button>
             </nav>
 
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
+
             <span className={`health-pill ${dbConnected ? 'ok' : 'error'}`}>
               MongoDB: {health?.database?.status ?? 'checking...'}
+              {apiLatency ? ` (${apiLatency})` : ''}
             </span>
 
             <button
@@ -285,6 +363,7 @@ export function App() {
 
       <main className="main-content">
         <SummaryBar summary={summary} />
+        <AnalyticsPanel analytics={analytics} />
 
         {banner ? (
           <div
@@ -307,12 +386,15 @@ export function App() {
             <ItemFilters
               filters={filters}
               summary={summary}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
               onChange={setFilters}
               onReset={() => setFilters(DEFAULT_FILTERS)}
             />
             <PantryList
               items={items}
               loading={loadingItems}
+              viewMode={viewMode}
               onAdjustQuantity={handleAdjustQuantity}
               onToggleShopping={handleToggleShopping}
               onEditItem={(item) => {
@@ -331,6 +413,8 @@ export function App() {
             readyOnly={readyOnly}
             selectedCuisine={selectedCuisine}
             searchQuery={recipeQuery}
+            lastCookReceipt={lastCookReceipt}
+            onClearReceipt={() => setLastCookReceipt(null)}
             onReadyOnlyChange={setReadyOnly}
             onCuisineChange={setSelectedCuisine}
             onSearchChange={setRecipeQuery}
@@ -345,6 +429,7 @@ export function App() {
           <ShoppingListView
             items={allItems}
             onRestockItem={handleRestockItem}
+            onBulkRestock={handleBulkRestock}
             onAddQuickItem={(payload) => handleSaveItem(payload, null)}
             onRemoveFromList={handleRemoveFromShoppingList}
           />

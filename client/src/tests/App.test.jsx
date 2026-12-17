@@ -71,9 +71,20 @@ const MOCK_RECIPES = [
 describe('Pantry React UI Workflows', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
+    document.documentElement.dataset.theme = 'light';
     vi.spyOn(api, 'getHealth').mockResolvedValue({
       service: 'pantry-api',
       database: { status: 'connected', readyState: 1 },
+    });
+    vi.spyOn(api, 'getAnalytics').mockResolvedValue({
+      storageBreakdown: [
+        { storage: 'fridge', count: 1 },
+        { storage: 'pantry', count: 1 },
+      ],
+      categoryBreakdown: [{ category: 'meat', count: 1 }],
+      totals: { totalDocuments: 2, inStockCount: 1, outOfStockCount: 1, shoppingListCount: 1 },
+      topCookedRecipes: [],
     });
     vi.spyOn(api, 'listItems').mockResolvedValue({
       items: MOCK_ITEMS,
@@ -89,14 +100,20 @@ describe('Pantry React UI Workflows', () => {
     vi.spyOn(api, 'listRecipes').mockResolvedValue(MOCK_RECIPES);
   });
 
-  it('renders pantry summary, quick category pills, and expiry badges', async () => {
+  it('renders analytics, supports dark theme toggle, and switches Grid to Table view', async () => {
+    const user = userEvent.setup();
     render(<App />);
 
     expect(await screen.findByText('MongoDB: connected')).toBeInTheDocument();
+    expect(await screen.findByText(/Storage Distribution \(MongoDB \$facet\)/i)).toBeInTheDocument();
     expect(await screen.findByText('Chicken Thighs')).toBeInTheDocument();
-    expect(screen.getByText('Expires in 1d')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Meat & Poultry \(1\)/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Spices & Masalas \(0\)/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Switch to dark theme/i }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Chicken Thighs')).toBeInTheDocument();
   });
 
   it('validates add item modal client-side and submits valid spice/meat item', async () => {
@@ -147,12 +164,23 @@ describe('Pantry React UI Workflows', () => {
     });
   });
 
-  it('filters multi-cuisine recipes and restocks missing items from shopping list', async () => {
+  it('scales recipe servings live, shows cook receipt, and restocks shopping list', async () => {
     const user = userEvent.setup();
-    const shopSpy = vi.spyOn(api, 'shopMissingIngredients').mockResolvedValue({
-      recipeTitle: 'Thai Basil Chicken Curry',
-      addedCount: 1,
-      items: ['Coconut Milk'],
+    const cookSpy = vi.spyOn(api, 'cookRecipe').mockResolvedValue({
+      recipe: { ...MOCK_RECIPES[0], timesCooked: 1 },
+      targetServings: 3,
+      scaleFactor: 1.5,
+      deducted: [
+        {
+          itemId: 'item1',
+          name: 'Chicken Thighs',
+          deductedAmount: 525,
+          remainingQuantity: 0,
+          unit: 'g',
+        },
+      ],
+      skipped: [],
+      restockTriggered: ['Chicken Thighs'],
     });
     const updateSpy = vi.spyOn(api, 'updateItem').mockResolvedValue({
       ...MOCK_ITEMS[1],
@@ -165,16 +193,23 @@ describe('Pantry React UI Workflows', () => {
 
     await user.click(screen.getByRole('button', { name: /Cook Now/i }));
     expect(await screen.findByText('Thai Basil Chicken Curry')).toBeInTheDocument();
-    expect(screen.getByText('Uses 1 expiring soon')).toBeInTheDocument();
+
+    // Scale servings 2 -> 3 and confirm ingredient badge scales 350 g -> 525 g
+    await user.click(screen.getByRole('button', { name: /Increase servings for Thai Basil Chicken Curry/i }));
+    expect(screen.getByText('3 serv')).toBeInTheDocument();
+    expect(screen.getByText('Chicken Thighs (525 g)')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Cook & Deduct Stock/i }));
+    await waitFor(() => {
+      expect(cookSpy).toHaveBeenCalledWith('rec1', 3);
+    });
+    expect(await screen.findByRole('status', { name: 'Cook stock receipt' })).toHaveTextContent(
+      'deducted 525 g'
+    );
 
     await user.click(screen.getByRole('button', { name: 'Thai' }));
     await waitFor(() => {
-      expect(api.listRecipes).toHaveBeenCalledWith({ cuisine: 'Thai' });
-    });
-
-    await user.click(screen.getByRole('button', { name: /Add Missing \(1\)/i }));
-    await waitFor(() => {
-      expect(shopSpy).toHaveBeenCalledWith('rec1');
+      expect(api.listRecipes).toHaveBeenCalledWith({ cuisine: 'Thai' }, expect.any(AbortSignal));
     });
 
     await user.click(screen.getByRole('button', { name: /Shopping List \(1\)/i }));

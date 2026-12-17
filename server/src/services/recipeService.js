@@ -170,14 +170,17 @@ export async function deleteRecipe(id) {
 }
 
 /**
- * Deducts used ingredient quantities from matching non-expired pantry stock,
- * auto-adds depleted/low items to the shopping list, and increments timesCooked.
+ * Deducts used ingredient quantities (scaled by target servings) from matching non-expired
+ * pantry stock, auto-adds low items to the shopping list, and increments timesCooked.
  */
-export async function cookRecipe(id) {
+export async function cookRecipe(id, { servings } = {}) {
   const recipe = await Recipe.findById(id);
   if (!recipe) {
     throw new AppError('Recipe not found', 404, 'RECIPE_NOT_FOUND');
   }
+
+  const targetServings = servings ?? recipe.servings;
+  const scaleFactor = Number((targetServings / (recipe.servings || 1)).toFixed(4));
 
   const now = new Date();
   const pantryDocs = await PantryItem.find({});
@@ -213,7 +216,8 @@ export async function cookRecipe(id) {
       continue;
     }
 
-    const amountInPantryUnit = convertToTargetUnit(ing.quantity, ing.unit, matchDoc.unit);
+    const scaledQuantity = ing.quantity * scaleFactor;
+    const amountInPantryUnit = convertToTargetUnit(scaledQuantity, ing.unit, matchDoc.unit);
     if (amountInPantryUnit === null) {
       skipped.push({
         ingredient: ing.name,
@@ -244,6 +248,8 @@ export async function cookRecipe(id) {
 
   return {
     recipe: recipe.toObject(),
+    targetServings,
+    scaleFactor,
     deducted,
     skipped,
     restockTriggered,

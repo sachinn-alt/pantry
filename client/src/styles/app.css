@@ -23,6 +23,27 @@
   --shadow-md: 0 14px 34px rgba(19, 42, 30, 0.16);
 }
 
+[data-theme='dark'] {
+  --bg-page: #0d1612;
+  --bg-surface: #14221b;
+  --bg-subtle: #1a2c23;
+  --bg-header: #0a140f;
+  --border-color: #263d31;
+  --border-strong: #355444;
+  --text-primary: #ecf5ef;
+  --text-secondary: #b7cbbd;
+  --text-muted: #8aa394;
+  --accent: #22c55e;
+  --accent-hover: #16a34a;
+  --accent-soft: rgba(34, 197, 94, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -33,6 +54,7 @@ body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 button,
@@ -98,7 +120,7 @@ textarea {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.7rem;
+  gap: 0.65rem;
 }
 
 .nav-tabs {
@@ -128,8 +150,21 @@ textarea {
   color: #ffffff;
 }
 
+.theme-toggle {
+  border: 1px solid #2b573f;
+  background: #183426;
+  color: #e2efe6;
+  border-radius: 8px;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
 .health-pill {
-  font-size: 0.77rem;
+  font-size: 0.76rem;
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
   font-weight: 600;
@@ -211,7 +246,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.9rem;
-  margin-bottom: 1.1rem;
+  margin-bottom: 0.9rem;
 }
 
 .summary-card {
@@ -248,6 +283,54 @@ textarea {
   color: var(--accent);
 }
 
+.analytics-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+.storage-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  display: flex;
+  margin: 0.45rem 0;
+  border: 1px solid var(--border-color);
+}
+
+.storage-fridge { background: #0284c7; }
+.storage-freezer { background: #6366f1; }
+.storage-pantry { background: #16a34a; }
+.storage-counter { background: #f59e0b; }
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
 .banner {
   border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
@@ -262,13 +345,13 @@ textarea {
 .banner-error {
   background: var(--danger-soft);
   border: 1px solid #fecaca;
-  color: #991b1b;
+  color: var(--danger);
 }
 
 .banner-success {
   background: var(--accent-soft);
-  border: 1px solid #bbf7d0;
-  color: #14532d;
+  border: 1px solid #86efac;
+  color: var(--text-primary);
 }
 
 .filters-bar {
@@ -284,11 +367,19 @@ textarea {
   box-shadow: var(--shadow-sm);
 }
 
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
 .pill-strip {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  margin-bottom: 1rem;
 }
 
 .filter-pill {
@@ -314,6 +405,32 @@ textarea {
   color: #ffffff;
 }
 
+.view-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.view-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.view-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .input,
 .select,
 .textarea {
@@ -329,7 +446,7 @@ textarea {
 .input:focus,
 .select:focus,
 .textarea:focus {
-  outline: 2px solid rgba(21, 128, 61, 0.22);
+  outline: 2px solid rgba(34, 197, 94, 0.25);
   border-color: var(--accent);
 }
 
@@ -368,6 +485,36 @@ textarea {
   gap: 0.9rem;
 }
 
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.inventory-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+.inventory-table th,
+.inventory-table td {
+  padding: 0.72rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.inventory-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+}
+
+.inventory-table tr:last-child td {
+  border-bottom: none;
+}
+
 .item-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -381,11 +528,11 @@ textarea {
 }
 
 .item-card.expired {
-  border-color: #fecaca;
+  border-color: #f87171;
 }
 
 .item-card.expiring_soon {
-  border-color: #fde68a;
+  border-color: #fbbf24;
 }
 
 .card-top {
@@ -436,8 +583,8 @@ textarea {
 }
 
 .tone-muted {
-  background: #f1f5f9;
-  color: #475569;
+  background: #e2e8f0;
+  color: #334155;
 }
 
 .tone-neutral {
@@ -446,8 +593,9 @@ textarea {
 }
 
 .tag {
-  background: #eff3ec;
-  color: #36453a;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
   padding: 0.14rem 0.48rem;
   border-radius: 4px;
   font-size: 0.75rem;
@@ -499,7 +647,34 @@ textarea {
 }
 
 .recipe-card.ready {
-  border-color: #bbf7d0;
+  border-color: #22c55e;
+}
+
+.servings-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.2rem 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cook-receipt {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.cook-receipt ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.84rem;
 }
 
 .ingredient-chips {
@@ -527,9 +702,9 @@ textarea {
 }
 
 .chip-missing {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px dashed #cbd5e1;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-strong);
 }
 
 .recipe-steps {
@@ -590,7 +765,7 @@ textarea {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(19, 42, 30, 0.55);
+  background: rgba(13, 22, 18, 0.6);
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -622,6 +797,10 @@ textarea {
 @media (max-width: 900px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-panel {
+    grid-template-columns: 1fr;
   }
 
   .filters-bar {
