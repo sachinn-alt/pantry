@@ -29,8 +29,10 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
   - Excludes expired stock, ranks `100% Ready` dishes first, and gives priority boosts to recipes rescuing expiring-soon meats, herbs, or produce.
   - **Dynamic Servings Scaler & Cook Receipt**: Adjust target servings (`-` / `+`) to scale ingredient quantities live and deduct scaled stock in MongoDB (FIFO expiry priority + `tsp ↔ tbsp` / `g ↔ kg` unit conversion), returning a live Cook Receipt.
   - **Add Missing to Shopping List & Custom Recipes**: Queue missing ingredients onto the Shopping List or create custom multi-cuisine recipes.
-- **Restock Shopping List & Bulk Restock**:
-  - Quick-add items directly to buy, mark individual items bought, or click **Restock All** (`POST /api/items/restock-bulk` via MongoDB `bulkWrite`).
+- **Buy-List & Estimated Cost Generator**:
+  - Auto-generate a buy list from low-stock/expired items (`mode: "low_and_expired"`) or missing ingredients for a selected cuisine (`mode: "cuisine"`).
+  - Track `plannedBuyQty`, `estimatedUnitPrice`, live line totals, category cost breakdowns, currency (`₹`, `$`, `€`, `£`), and target budget remaining/overage warnings.
+  - Copy a formatted buy checklist with costs to clipboard, mark items bought, or click **Restock All** (`POST /api/items/restock-bulk` via MongoDB `bulkWrite`).
 - **Validation, Timing & Error Handling**:
   - Custom `requestTiming` middleware exposing `X-Response-Time`, client-side validation + strict backend **Zod** validation, and unified `{ success: false, error: { code, message, details } }` error envelopes.
 
@@ -201,6 +203,7 @@ A static frontend demo (using seeded `localStorage` data via `VITE_DEMO_MODE=tru
 | `GET /api/health` | Check Express uptime and MongoDB connection state |
 | `GET /api/items` | List items (`q`, `category`, `storage`, `freshness`, `shoppingOnly`) + summary counts |
 | `GET /api/items/analytics` | Storage/category distribution via MongoDB `$facet` + top cooked dishes |
+| `POST /api/items/generate-shopping-list` | Generate buy list from low/expired stock or missing cuisine ingredients |
 | `POST /api/items/restock-bulk` | Atomically restock multiple shopping items via MongoDB `bulkWrite` |
 | `POST /api/items` | Add a pantry or shopping-list item |
 | `GET /api/items/:id` | Get a single pantry item |

@@ -76,6 +76,16 @@ const pantryItemSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    plannedBuyQty: {
+      type: Number,
+      min: [0, 'Planned buy quantity cannot be negative'],
+      default: 1,
+    },
+    estimatedUnitPrice: {
+      type: Number,
+      min: [0, 'Estimated unit price cannot be negative'],
+      default: 0,
+    },
     notes: {
       type: String,
       trim: true,

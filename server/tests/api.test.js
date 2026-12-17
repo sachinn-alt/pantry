@@ -197,6 +197,28 @@ describe('Pantry API & MongoDB Integration', () => {
     expect(bulkRes.body.data.restockedCount).toBe(2);
     expect(bulkRes.body.data.items.every((i) => i.quantity === 400 && !i.onShoppingList)).toBe(true);
 
+    // Generate shopping list from low stock / expired stock and verify estimated total calculation
+    await request(app).post('/api/items').send({
+      name: 'Basmati Rice',
+      category: 'grains',
+      storage: 'pantry',
+      quantity: 0.2,
+      unit: 'kg',
+      minQuantity: 0.5,
+      plannedBuyQty: 2,
+      estimatedUnitPrice: 140,
+    });
+
+    const genRes = await request(app)
+      .post('/api/items/generate-shopping-list')
+      .send({ mode: 'low_and_expired' });
+    expect(genRes.status).toBe(200);
+    expect(genRes.body.data.generatedNames).toContain('Basmati Rice');
+    expect(genRes.body.data.estimatedTotal).toBe(280);
+
+    const listWithTotal = await request(app).get('/api/items');
+    expect(listWithTotal.body.data.summary.estimatedShoppingTotal).toBe(280);
+
     const missingIdBulk = await request(app)
       .post('/api/items/restock-bulk')
       .send({

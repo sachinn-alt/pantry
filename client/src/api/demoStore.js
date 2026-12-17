@@ -1,6 +1,6 @@
 import { buildDemoSeedState } from './demoSeed.js';
 
-const STORAGE_KEY = 'pantry-demo-v1';
+const STORAGE_KEY = 'pantry-demo-v2';
 const MS_PER_DAY = 86_400_000;
 
 const SINGULAR_EXCEPTIONS = new Set([
@@ -189,12 +189,19 @@ export const demoApi = {
       acc[i.category] = (acc[i.category] || 0) + 1;
       return acc;
     }, {});
+    const shoppingItems = enriched.filter((i) => i.onShoppingList);
+    const estimatedShoppingTotal = Number(
+      shoppingItems
+        .reduce((sum, i) => sum + (i.plannedBuyQty ?? 1) * (i.estimatedUnitPrice ?? 0), 0)
+        .toFixed(2)
+    );
     const summary = {
       totalInStock: inStock.length,
       expiringSoonCount: enriched.filter((i) => i.freshness === 'expiring_soon').length,
       expiredCount: enriched.filter((i) => i.freshness === 'expired').length,
       lowStockCount: enriched.filter((i) => i.isLowStock).length,
-      shoppingListCount: enriched.filter((i) => i.onShoppingList).length,
+      shoppingListCount: shoppingItems.length,
+      estimatedShoppingTotal,
       categoryBreakdown,
     };
 
@@ -245,6 +252,72 @@ export const demoApi = {
     }
     writeState(state);
     return { restockedCount: updated.length, items: updated };
+  },
+  async generateShoppingList({ mode = 'low_and_expired', cuisine } = {}) {
+    const state = readState();
+    const generatedNames = [];
+
+    if (mode === 'low_and_expired') {
+      state.items.forEach((item) => {
+        const status = computeFreshness(item);
+        if (item.quantity <= (item.minQuantity ?? 1) || status.freshness === 'expired') {
+          const eff = status.freshness === 'expired' ? 0 : item.quantity;
+          item.onShoppingList = true;
+          if (!item.plannedBuyQty || item.plannedBuyQty <= 0) {
+            item.plannedBuyQty = Math.max(1, Number((((item.minQuantity ?? 1) * 2) - eff).toFixed(2)));
+          }
+          generatedNames.push(item.name);
+        }
+      });
+    } else {
+      const recipes = cuisine ? state.recipes.filter((r) => r.cuisine === cuisine) : state.recipes;
+      const usable = getUsableItems(state.items);
+      for (const recipe of recipes) {
+        for (const ing of recipe.ingredients) {
+          if (usable.some((u) => ingredientsMatch(ing.name, u.name))) continue;
+          let target = state.items.find((i) => normalizeName(i.name) === normalizeName(ing.name));
+          if (target) {
+            target.onShoppingList = true;
+            if (!target.plannedBuyQty || target.plannedBuyQty <= 0) {
+              target.plannedBuyQty = Math.max(ing.quantity, target.minQuantity ?? 1);
+            }
+          } else {
+            target = {
+              _id: `demo-i-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: ing.name,
+              category: 'other',
+              storage: 'pantry',
+              quantity: 0,
+              unit: ing.unit || 'pcs',
+              minQuantity: 1,
+              plannedBuyQty: ing.quantity,
+              estimatedUnitPrice: 0,
+              expiryDate: null,
+              onShoppingList: true,
+              notes: `Generated for ${cuisine || 'multi-cuisine'} recipes`,
+            };
+            state.items.push(target);
+          }
+          if (!generatedNames.includes(target.name)) generatedNames.push(target.name);
+        }
+      }
+    }
+
+    writeState(state);
+    const items = state.items
+      .filter((i) => i.onShoppingList)
+      .map((i) => ({ ...i, ...computeFreshness(i) }));
+    const estimatedTotal = Number(
+      items.reduce((sum, i) => sum + (i.plannedBuyQty ?? 1) * (i.estimatedUnitPrice ?? 0), 0).toFixed(2)
+    );
+    return {
+      mode,
+      cuisine: cuisine || null,
+      generatedCount: generatedNames.length,
+      generatedNames,
+      estimatedTotal,
+      items,
+    };
   },
   async deleteItem(id) {
     const state = readState();

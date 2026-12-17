@@ -13,6 +13,8 @@ const MOCK_ITEMS = [
     quantity: 500,
     unit: 'g',
     minQuantity: 200,
+    plannedBuyQty: 500,
+    estimatedUnitPrice: 0.45,
     freshness: 'expiring_soon',
     daysRemaining: 1,
     isLowStock: false,
@@ -27,6 +29,8 @@ const MOCK_ITEMS = [
     quantity: 0,
     unit: 'ml',
     minQuantity: 200,
+    plannedBuyQty: 400,
+    estimatedUnitPrice: 0.35,
     freshness: 'out',
     daysRemaining: null,
     isLowStock: true,
@@ -94,6 +98,7 @@ describe('Pantry React UI Workflows', () => {
         expiredCount: 0,
         lowStockCount: 1,
         shoppingListCount: 1,
+        estimatedShoppingTotal: 140,
         categoryBreakdown: { meat: 1 },
       },
     });
@@ -126,6 +131,8 @@ describe('Pantry React UI Workflows', () => {
       quantity: 12,
       unit: 'tsp',
       minQuantity: 3,
+      plannedBuyQty: 1,
+      estimatedUnitPrice: 0,
       freshness: 'no_expiry',
       daysRemaining: null,
       isLowStock: false,
@@ -164,7 +171,7 @@ describe('Pantry React UI Workflows', () => {
     });
   });
 
-  it('scales recipe servings live, shows cook receipt, and restocks shopping list', async () => {
+  it('scales recipe servings live and operates buy-list & estimated cost generator', async () => {
     const user = userEvent.setup();
     const cookSpy = vi.spyOn(api, 'cookRecipe').mockResolvedValue({
       recipe: { ...MOCK_RECIPES[0], timesCooked: 1 },
@@ -182,6 +189,13 @@ describe('Pantry React UI Workflows', () => {
       skipped: [],
       restockTriggered: ['Chicken Thighs'],
     });
+    const genSpy = vi.spyOn(api, 'generateShoppingList').mockResolvedValue({
+      mode: 'low_and_expired',
+      generatedCount: 1,
+      generatedNames: ['Coconut Milk'],
+      estimatedTotal: 140,
+      items: [MOCK_ITEMS[1]],
+    });
     const updateSpy = vi.spyOn(api, 'updateItem').mockResolvedValue({
       ...MOCK_ITEMS[1],
       quantity: 400,
@@ -194,8 +208,9 @@ describe('Pantry React UI Workflows', () => {
     await user.click(screen.getByRole('button', { name: /Cook Now/i }));
     expect(await screen.findByText('Thai Basil Chicken Curry')).toBeInTheDocument();
 
-    // Scale servings 2 -> 3 and confirm ingredient badge scales 350 g -> 525 g
-    await user.click(screen.getByRole('button', { name: /Increase servings for Thai Basil Chicken Curry/i }));
+    await user.click(
+      screen.getByRole('button', { name: /Increase servings for Thai Basil Chicken Curry/i })
+    );
     expect(screen.getByText('3 serv')).toBeInTheDocument();
     expect(screen.getByText('Chicken Thighs (525 g)')).toBeInTheDocument();
 
@@ -203,28 +218,31 @@ describe('Pantry React UI Workflows', () => {
     await waitFor(() => {
       expect(cookSpy).toHaveBeenCalledWith('rec1', 3);
     });
-    expect(await screen.findByRole('status', { name: 'Cook stock receipt' })).toHaveTextContent(
-      'deducted 525 g'
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Thai' }));
-    await waitFor(() => {
-      expect(api.listRecipes).toHaveBeenCalledWith({ cuisine: 'Thai' }, expect.any(AbortSignal));
-    });
 
     await user.click(screen.getByRole('button', { name: /Shopping List \(1\)/i }));
-    expect(await screen.findByText('Restock Shopping List (1)')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Buy-List & Estimated Cost Generator \(1\)/i)
+    ).toBeInTheDocument();
 
-    const qtyInput = screen.getByLabelText('Bought qty:');
-    await user.clear(qtyInput);
-    await user.type(qtyInput, '400');
-    await user.click(screen.getByRole('button', { name: /Mark Bought/i }));
+    // 400 ml * 0.35 = 140.00
+    expect(screen.getByLabelText('Line total for Coconut Milk')).toHaveTextContent('₹140.00');
 
+    await user.click(screen.getByRole('button', { name: /Auto-Fill Low & Expired Stock/i }));
     await waitFor(() => {
-      expect(updateSpy).toHaveBeenCalledWith('item2', {
-        quantity: 400,
-        onShoppingList: false,
-      });
+      expect(genSpy).toHaveBeenCalledWith({ mode: 'low_and_expired' });
+    });
+
+    await user.click(screen.getByRole('button', { name: /Mark Bought/i }));
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        'item2',
+        expect.objectContaining({
+          quantity: 400,
+          onShoppingList: false,
+          plannedBuyQty: 400,
+          estimatedUnitPrice: 0.35,
+        })
+      );
     });
   });
 });

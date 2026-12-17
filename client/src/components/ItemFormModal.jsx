@@ -14,6 +14,8 @@ const EMPTY_FORM = {
   quantity: '1',
   unit: 'pcs',
   minQuantity: '1',
+  plannedBuyQty: '1',
+  estimatedUnitPrice: '0',
   expiryDate: '',
   onShoppingList: false,
   notes: '',
@@ -35,6 +37,8 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
         quantity: String(initialItem.quantity),
         unit: initialItem.unit,
         minQuantity: String(initialItem.minQuantity ?? 1),
+        plannedBuyQty: String(initialItem.plannedBuyQty ?? 1),
+        estimatedUnitPrice: String(initialItem.estimatedUnitPrice ?? 0),
         expiryDate: toDateInputValue(initialItem.expiryDate),
         onShoppingList: Boolean(initialItem.onShoppingList),
         notes: initialItem.notes || '',
@@ -52,6 +56,8 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
 
     const qty = Number.parseFloat(form.quantity);
     const minQty = Number.parseFloat(form.minQuantity);
+    const buyQty = Number.parseFloat(form.plannedBuyQty);
+    const unitPrice = Number.parseFloat(form.estimatedUnitPrice);
 
     if (form.name.trim().length < 2) {
       setErrorMsg('Item name must be at least 2 characters.');
@@ -65,6 +71,10 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
       setErrorMsg('Low-stock threshold must be 0 or greater.');
       return;
     }
+    if (Number.isNaN(buyQty) || buyQty < 0 || Number.isNaN(unitPrice) || unitPrice < 0) {
+      setErrorMsg('Planned buy quantity and estimated price must be 0 or greater.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -76,6 +86,8 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
           quantity: qty,
           unit: form.unit.trim() || 'pcs',
           minQuantity: minQty,
+          plannedBuyQty: buyQty,
+          estimatedUnitPrice: unitPrice,
           expiryDate: form.expiryDate || null,
           onShoppingList: form.onShoppingList,
           notes: form.notes.trim(),
@@ -206,6 +218,32 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
                 className="input"
                 value={form.minQuantity}
                 onChange={(e) => setForm({ ...form, minQuantity: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="item-buy-qty">Planned Buy Qty</label>
+              <input
+                id="item-buy-qty"
+                type="number"
+                step="0.1"
+                min="0"
+                className="input"
+                value={form.plannedBuyQty}
+                onChange={(e) => setForm({ ...form, plannedBuyQty: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="item-unit-price">Estimated Cost per Unit</label>
+              <input
+                id="item-unit-price"
+                type="number"
+                step="0.01"
+                min="0"
+                className="input"
+                value={form.estimatedUnitPrice}
+                onChange={(e) => setForm({ ...form, estimatedUnitPrice: e.target.value })}
               />
             </div>
 

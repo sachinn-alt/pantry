@@ -733,6 +733,45 @@ textarea {
   border-bottom: none;
 }
 
+.cost-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.generator-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  margin-bottom: 0.9rem;
+}
+
+.quick-buy-grid {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 0.7fr 0.8fr 0.9fr auto;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.line-total-pill {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.28rem 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-width: 78px;
+  text-align: right;
+}
+
 .restock-inline {
   display: flex;
   flex-wrap: wrap;
@@ -795,8 +834,13 @@ textarea {
 }
 
 @media (max-width: 900px) {
-  .summary-grid {
+  .summary-grid,
+  .cost-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-buy-grid {
+    grid-template-columns: 1fr 1fr;
   }
 
   .analytics-panel {
@@ -810,6 +854,8 @@ textarea {
 
 @media (max-width: 560px) {
   .summary-grid,
+  .cost-summary-grid,
+  .quick-buy-grid,
   .filters-bar,
   .form-grid {
     grid-template-columns: 1fr;

@@ -38,5 +38,9 @@ describe('Static Demo Store (GitHub Pages Mode)', () => {
     const analytics = await demoApi.getAnalytics();
     expect(analytics.totals.inStockCount).toBeGreaterThan(0);
     expect(analytics.storageBreakdown.length).toBeGreaterThan(0);
+
+    const generated = await demoApi.generateShoppingList({ mode: 'low_and_expired' });
+    expect(generated.generatedCount).toBeGreaterThan(0);
+    expect(generated.estimatedTotal).toBeGreaterThan(0);
   });
 });

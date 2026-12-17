@@ -1,7 +1,11 @@
 import { PantryItem } from '../models/PantryItem.js';
 import { Recipe } from '../models/Recipe.js';
 import { AppError } from '../utils/AppError.js';
-import { computeFreshnessStatus } from '../utils/pantryHelpers.js';
+import {
+  computeFreshnessStatus,
+  ingredientsMatch,
+  normalizeIngredientName,
+} from '../utils/pantryHelpers.js';
 import { escapeRegex } from '../validators/common.js';
 
 const FRESHNESS_ORDER = {
@@ -46,12 +50,23 @@ export async function listItems({ q, category, storage, freshness, shoppingOnly 
     return acc;
   }, {});
 
+  const shoppingItems = allEnriched.filter((item) => item.onShoppingList);
+  const estimatedShoppingTotal = Number(
+    shoppingItems
+      .reduce(
+        (sum, item) => sum + (item.plannedBuyQty ?? 1) * (item.estimatedUnitPrice ?? 0),
+        0
+      )
+      .toFixed(2)
+  );
+
   const summary = {
     totalInStock: inStock.length,
     expiringSoonCount: allEnriched.filter((item) => item.freshness === 'expiring_soon').length,
     expiredCount: allEnriched.filter((item) => item.freshness === 'expired').length,
     lowStockCount: allEnriched.filter((item) => item.isLowStock).length,
-    shoppingListCount: allEnriched.filter((item) => item.onShoppingList).length,
+    shoppingListCount: shoppingItems.length,
+    estimatedShoppingTotal,
     categoryBreakdown,
   };
 
@@ -226,5 +241,99 @@ export async function bulkRestockItems(entries) {
   return {
     restockedCount: updated.length,
     items: updated.map((doc) => enrichItem(doc)),
+  };
+}
+
+/**
+ * Generates or populates the shopping list either from low/expired stock
+ * or from missing ingredients required by recipes of a chosen cuisine.
+ */
+export async function generateShoppingList({ mode = 'low_and_expired', cuisine } = {}) {
+  const now = new Date();
+  const pantryDocs = await PantryItem.find({});
+  const generatedNames = [];
+
+  if (mode === 'low_and_expired') {
+    for (const doc of pantryDocs) {
+      const status = computeFreshnessStatus(doc, now);
+      if (doc.quantity <= doc.minQuantity || status.freshness === 'expired') {
+        const effectiveStock = status.freshness === 'expired' ? 0 : doc.quantity;
+        const suggestedBuy = Math.max(
+          1,
+          Number(((doc.minQuantity || 1) * 2 - effectiveStock).toFixed(2))
+        );
+        doc.onShoppingList = true;
+        if (!doc.plannedBuyQty || doc.plannedBuyQty <= 0) {
+          doc.plannedBuyQty = suggestedBuy;
+        }
+        await doc.save();
+        generatedNames.push(doc.name);
+      }
+    }
+  } else {
+    const recipeFilter = cuisine ? { cuisine } : {};
+    const recipes = await Recipe.find(recipeFilter).lean();
+    const usableItems = pantryDocs
+      .map((doc) => ({ ...doc.toObject(), ...computeFreshnessStatus(doc, now) }))
+      .filter((item) => item.quantity > 0 && item.freshness !== 'expired');
+
+    for (const recipe of recipes) {
+      for (const ing of recipe.ingredients) {
+        const inUsable = usableItems.some((item) =>
+          ingredientsMatch(ing.normalizedName, item.normalizedName)
+        );
+        if (inUsable) continue;
+
+        const key = normalizeIngredientName(ing.name);
+        let targetDoc = pantryDocs.find((doc) => doc.normalizedName === key);
+
+        if (targetDoc) {
+          targetDoc.onShoppingList = true;
+          if (!targetDoc.plannedBuyQty || targetDoc.plannedBuyQty <= 0) {
+            targetDoc.plannedBuyQty = Math.max(ing.quantity, targetDoc.minQuantity || 1);
+          }
+          await targetDoc.save();
+        } else {
+          targetDoc = await PantryItem.create({
+            name: ing.name,
+            normalizedName: key,
+            category: 'other',
+            storage: 'pantry',
+            quantity: 0,
+            unit: ing.unit || 'pcs',
+            minQuantity: 1,
+            onShoppingList: true,
+            plannedBuyQty: ing.quantity,
+            estimatedUnitPrice: 0,
+            notes: `Generated for ${cuisine || 'multi-cuisine'} recipes`,
+          });
+          pantryDocs.push(targetDoc);
+        }
+
+        if (!generatedNames.includes(targetDoc.name)) {
+          generatedNames.push(targetDoc.name);
+        }
+      }
+    }
+  }
+
+  const allDocs = await PantryItem.find({ onShoppingList: true }).lean();
+  const shoppingItems = allDocs.map((doc) => enrichItem(doc, now));
+  const estimatedTotal = Number(
+    shoppingItems
+      .reduce(
+        (sum, item) => sum + (item.plannedBuyQty ?? 1) * (item.estimatedUnitPrice ?? 0),
+        0
+      )
+      .toFixed(2)
+  );
+
+  return {
+    mode,
+    cuisine: cuisine || null,
+    generatedCount: generatedNames.length,
+    generatedNames,
+    estimatedTotal,
+    items: shoppingItems,
   };
 }

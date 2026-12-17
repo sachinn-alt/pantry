@@ -16,6 +16,11 @@ export const bulkRestock = asyncHandler(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
+export const generateShoppingList = asyncHandler(async (req, res) => {
+  const result = await itemService.generateShoppingList(req.validated.body);
+  res.json({ success: true, data: result });
+});
+
 export const getItem = asyncHandler(async (req, res) => {
   const item = await itemService.getItemById(req.validated.params.id);
   res.json({ success: true, data: item });

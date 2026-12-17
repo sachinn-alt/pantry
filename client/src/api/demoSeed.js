@@ -7,10 +7,10 @@ function daysFromNowIso(offsetDays) {
 
 export function buildDemoSeedState() {
   const items = [
-    { _id: 'demo-i1', name: 'Chicken Thighs', category: 'meat', storage: 'fridge', quantity: 650, unit: 'g', minQuantity: 250, expiryDate: daysFromNowIso(2), onShoppingList: false, notes: 'Boneless skinless — use soon' },
-    { _id: 'demo-i2', name: 'Minced Lamb', category: 'meat', storage: 'freezer', quantity: 500, unit: 'g', minQuantity: 200, expiryDate: daysFromNowIso(30), onShoppingList: false, notes: 'Great for kebabs or keema' },
-    { _id: 'demo-i3', name: 'Shrimp', category: 'seafood', storage: 'freezer', quantity: 400, unit: 'g', minQuantity: 150, expiryDate: daysFromNowIso(25), onShoppingList: false, notes: 'Peeled & deveined' },
-    { _id: 'demo-i4', name: 'Eggs', category: 'dairy', storage: 'fridge', quantity: 6, unit: 'pcs', minQuantity: 2, expiryDate: daysFromNowIso(3), onShoppingList: false, notes: '' },
+    { _id: 'demo-i1', name: 'Chicken Thighs', category: 'meat', storage: 'fridge', quantity: 650, unit: 'g', minQuantity: 250, plannedBuyQty: 500, estimatedUnitPrice: 0.45, expiryDate: daysFromNowIso(2), onShoppingList: false, notes: 'Boneless skinless — use soon' },
+    { _id: 'demo-i2', name: 'Minced Lamb', category: 'meat', storage: 'freezer', quantity: 500, unit: 'g', minQuantity: 200, plannedBuyQty: 500, estimatedUnitPrice: 0.85, expiryDate: daysFromNowIso(30), onShoppingList: false, notes: 'Great for kebabs or keema' },
+    { _id: 'demo-i3', name: 'Shrimp', category: 'seafood', storage: 'freezer', quantity: 400, unit: 'g', minQuantity: 150, plannedBuyQty: 400, estimatedUnitPrice: 0.75, expiryDate: daysFromNowIso(25), onShoppingList: false, notes: 'Peeled & deveined' },
+    { _id: 'demo-i4', name: 'Eggs', category: 'dairy', storage: 'fridge', quantity: 6, unit: 'pcs', minQuantity: 2, plannedBuyQty: 12, estimatedUnitPrice: 8, expiryDate: daysFromNowIso(3), onShoppingList: false, notes: '' },
     { _id: 'demo-i5', name: 'Turmeric Powder', category: 'spices', storage: 'pantry', quantity: 18, unit: 'tsp', minQuantity: 4, expiryDate: null, onShoppingList: false, notes: '' },
     { _id: 'demo-i6', name: 'Cumin Seeds', category: 'spices', storage: 'pantry', quantity: 14, unit: 'tsp', minQuantity: 3, expiryDate: null, onShoppingList: false, notes: '' },
     { _id: 'demo-i7', name: 'Garam Masala', category: 'spices', storage: 'pantry', quantity: 12, unit: 'tsp', minQuantity: 3, expiryDate: null, onShoppingList: false, notes: '' },
@@ -31,12 +31,12 @@ export function buildDemoSeedState() {
     { _id: 'demo-i22', name: 'Ginger', category: 'produce', storage: 'fridge', quantity: 80, unit: 'g', minQuantity: 25, expiryDate: daysFromNowIso(10), onShoppingList: false, notes: '' },
     { _id: 'demo-i23', name: 'Bell Peppers', category: 'produce', storage: 'fridge', quantity: 2, unit: 'pcs', minQuantity: 1, expiryDate: daysFromNowIso(4), onShoppingList: false, notes: '' },
     { _id: 'demo-i24', name: 'Lemon', category: 'produce', storage: 'fridge', quantity: 3, unit: 'pcs', minQuantity: 1, expiryDate: daysFromNowIso(7), onShoppingList: false, notes: '' },
-    { _id: 'demo-i25', name: 'Basmati Rice', category: 'grains', storage: 'pantry', quantity: 1.5, unit: 'kg', minQuantity: 0.4, expiryDate: null, onShoppingList: false, notes: '' },
-    { _id: 'demo-i26', name: 'Pasta', category: 'grains', storage: 'pantry', quantity: 500, unit: 'g', minQuantity: 150, expiryDate: null, onShoppingList: false, notes: '' },
-    { _id: 'demo-i27', name: 'Olive Oil', category: 'condiments', storage: 'pantry', quantity: 250, unit: 'ml', minQuantity: 80, expiryDate: null, onShoppingList: false, notes: '' },
-    { _id: 'demo-i28', name: 'Soy Sauce', category: 'condiments', storage: 'pantry', quantity: 180, unit: 'ml', minQuantity: 50, expiryDate: null, onShoppingList: false, notes: '' },
-    { _id: 'demo-i29', name: 'Coconut Milk', category: 'condiments', storage: 'pantry', quantity: 0, unit: 'ml', minQuantity: 200, expiryDate: null, onShoppingList: true, notes: 'Needed for Thai curry' },
-    { _id: 'demo-i30', name: 'Yogurt', category: 'dairy', storage: 'fridge', quantity: 1, unit: 'cup', minQuantity: 1, expiryDate: daysFromNowIso(-1), onShoppingList: false, notes: 'Expired — discard before cooking' },
+    { _id: 'demo-i25', name: 'Basmati Rice', category: 'grains', storage: 'pantry', quantity: 1.5, unit: 'kg', minQuantity: 0.4, plannedBuyQty: 1, estimatedUnitPrice: 140, expiryDate: null, onShoppingList: false, notes: '' },
+    { _id: 'demo-i26', name: 'Pasta', category: 'grains', storage: 'pantry', quantity: 500, unit: 'g', minQuantity: 150, plannedBuyQty: 500, estimatedUnitPrice: 0.35, expiryDate: null, onShoppingList: false, notes: '' },
+    { _id: 'demo-i27', name: 'Olive Oil', category: 'condiments', storage: 'pantry', quantity: 250, unit: 'ml', minQuantity: 80, plannedBuyQty: 250, estimatedUnitPrice: 1.2, expiryDate: null, onShoppingList: false, notes: '' },
+    { _id: 'demo-i28', name: 'Soy Sauce', category: 'condiments', storage: 'pantry', quantity: 180, unit: 'ml', minQuantity: 50, plannedBuyQty: 200, estimatedUnitPrice: 0.45, expiryDate: null, onShoppingList: false, notes: '' },
+    { _id: 'demo-i29', name: 'Coconut Milk', category: 'condiments', storage: 'pantry', quantity: 0, unit: 'ml', minQuantity: 200, plannedBuyQty: 400, estimatedUnitPrice: 0.35, expiryDate: null, onShoppingList: true, notes: 'Needed for Thai curry' },
+    { _id: 'demo-i30', name: 'Yogurt', category: 'dairy', storage: 'fridge', quantity: 1, unit: 'cup', minQuantity: 1, plannedBuyQty: 2, estimatedUnitPrice: 35, expiryDate: daysFromNowIso(-1), onShoppingList: false, notes: 'Expired — discard before cooking' },
   ];
 
   const recipes = [

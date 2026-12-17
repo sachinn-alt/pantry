@@ -27,8 +27,17 @@ function readInitialTheme() {
   }
 }
 
+function readInitialCurrency() {
+  try {
+    return localStorage.getItem('pantry-currency') || '₹';
+  } catch {
+    return '₹';
+  }
+}
+
 export function App() {
   const [theme, setTheme] = useState(readInitialTheme);
+  const [currency, setCurrency] = useState(readInitialCurrency);
   const [activeTab, setActiveTab] = useState('inventory');
   const [viewMode, setViewMode] = useState('grid');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -207,11 +216,13 @@ export function App() {
     }
   }
 
-  async function handleRestockItem(item, nextQuantity) {
+  async function handleRestockItem(item, nextQuantity, boughtQty, unitPrice) {
     try {
       await api.updateItem(item._id, {
         quantity: nextQuantity,
         onShoppingList: false,
+        ...(boughtQty !== undefined ? { plannedBuyQty: boughtQty } : {}),
+        ...(unitPrice !== undefined ? { estimatedUnitPrice: unitPrice } : {}),
       });
       setBanner({
         type: 'success',
@@ -220,6 +231,26 @@ export function App() {
       await refreshAll();
     } catch (error) {
       setBanner({ type: 'error', text: formatApiError(error) });
+    }
+  }
+
+  async function handleUpdateCostFields(itemId, fields) {
+    await api.updateItem(itemId, fields);
+    await refreshAll();
+  }
+
+  async function handleGenerateShoppingList(payload) {
+    const result = await api.generateShoppingList(payload);
+    await refreshAll();
+    return result;
+  }
+
+  function handleCurrencyChange(nextCurrency) {
+    setCurrency(nextCurrency);
+    try {
+      localStorage.setItem('pantry-currency', nextCurrency);
+    } catch {
+      // Ignore storage errors
     }
   }
 
@@ -384,7 +415,7 @@ export function App() {
             </button>
           </div>
         ) : null}
-        <SummaryBar summary={summary} />
+        <SummaryBar summary={summary} currency={currency} />
         <AnalyticsPanel analytics={analytics} />
 
         {banner ? (
@@ -450,8 +481,12 @@ export function App() {
         {activeTab === 'shopping' ? (
           <ShoppingListView
             items={allItems}
+            currency={currency}
+            onCurrencyChange={handleCurrencyChange}
             onRestockItem={handleRestockItem}
             onBulkRestock={handleBulkRestock}
+            onUpdateCostFields={handleUpdateCostFields}
+            onGenerateList={handleGenerateShoppingList}
             onAddQuickItem={(payload) => handleSaveItem(payload, null)}
             onRemoveFromList={handleRemoveFromShoppingList}
           />

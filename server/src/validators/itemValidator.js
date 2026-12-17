@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ITEM_CATEGORIES, STORAGE_LOCATIONS } from '../models/PantryItem.js';
+import { CUISINE_STYLES } from '../models/Recipe.js';
 import { objectIdSchema } from './common.js';
 
 const nullableDateSchema = z
@@ -44,6 +45,8 @@ export const createItemSchema = z.object({
     .default(1),
   expiryDate: nullableDateSchema,
   onShoppingList: z.boolean().default(false),
+  plannedBuyQty: z.coerce.number().min(0).max(100000).default(1),
+  estimatedUnitPrice: z.coerce.number().min(0).max(1000000).default(0),
   notes: z.string().trim().max(240, 'Notes must not exceed 240 characters').default(''),
 });
 
@@ -57,6 +60,8 @@ export const updateItemSchema = z
     minQuantity: z.coerce.number().min(0).max(10000).optional(),
     expiryDate: nullableDateSchema,
     onShoppingList: z.boolean().optional(),
+    plannedBuyQty: z.coerce.number().min(0).max(100000).optional(),
+    estimatedUnitPrice: z.coerce.number().min(0).max(1000000).optional(),
     notes: z.string().trim().max(240).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
@@ -87,4 +92,9 @@ export const bulkRestockSchema = z.object({
     )
     .min(1, 'Select at least one item to restock')
     .max(50, 'Cannot restock more than 50 items at once'),
+});
+
+export const generateShoppingListSchema = z.object({
+  mode: z.enum(['low_and_expired', 'cuisine']).default('low_and_expired'),
+  cuisine: z.enum(CUISINE_STYLES).optional(),
 });

@@ -79,6 +79,8 @@ const liveApi = {
   createItem: (body) => apiRequest('/items', { method: 'POST', body }),
   updateItem: (id, body) => apiRequest(`/items/${id}`, { method: 'PATCH', body }),
   bulkRestock: (items) => apiRequest('/items/restock-bulk', { method: 'POST', body: { items } }),
+  generateShoppingList: (body) =>
+    apiRequest('/items/generate-shopping-list', { method: 'POST', body }),
   deleteItem: (id) => apiRequest(`/items/${id}`, { method: 'DELETE' }),
   listRecipes: (params, signal) => apiRequest('/recipes', { params, signal }),
   createRecipe: (body) => apiRequest('/recipes', { method: 'POST', body }),
