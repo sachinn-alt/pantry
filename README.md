@@ -18,7 +18,8 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
 ## Features & Functionality
 
 - **Kitchen Summary & MongoDB `$facet` Analytics**: Live counts for Items in Stock, Expiring Soon (≤ 3 days), Expired Items, and Shopping List items, plus a storage distribution bar (`Fridge`, `Freezer`, `Pantry`, `Counter`), Most Cooked Dishes, and live API latency (`X-Response-Time`).
-- **Dark / Light Theme & Grid / Table Views**: Persistent Light/Dark theme toggle (`localStorage`) and Grid vs Compact Table layout switcher on the Inventory tab.
+- **Dark / Light Theme & Grid / Table Views**: Persistent Light/Dark theme toggle (`localStorage`), warm editorial typography (`Cormorant Garamond`, `Lato`, `Red Hat Mono`), and Grid vs Compact Table layout switcher on the Inventory tab.
+- **MongoDB Binary Food & Dish Images (`ImageAsset`)**: Bundled studio WebP photos per category and cuisine plus user-uploaded PNG/JPG/WebP assets (up to 2 MB) persisted as binary Buffers in MongoDB (`POST /api/images`, `GET /api/images/:id`).
 - **Urgency-Sorted Inventory Across Meats, Seafood, Spices & Herbs**:
   - Dedicated categories for **Meat & Poultry**, **Seafood**, **Spices & Masalas**, **Fresh & Dried Herbs**, **Produce**, **Dairy & Eggs**, **Grains & Pasta**, and **Oils & Sauces**.
   - Quick category filter pills with live stock counts, `AbortController`-backed keyword search (`q`), storage filter, and freshness filter.
@@ -77,28 +78,30 @@ Express Router (/api/health, /api/items, /api/recipes)
 ```text
 pantry/
 ├── package.json                     # Root workspace scripts (dev, seed, test, build)
+├── .github/workflows/deploy-pages.yml
 ├── client/                          # React + Vite frontend
-│   ├── index.html
+│   ├── index.html                   # Google Fonts + root mount
 │   ├── vite.config.js               # Dev proxy (/api -> :5000) + Vitest jsdom setup
+│   ├── public/images/               # 13 bundled studio WebP assets for static demo mode
 │   └── src/
-│       ├── api/http.js              # Fetch client + ApiError
-│       ├── components/              # SummaryBar, ItemFilters, PantryList, MealMatcher, ShoppingListView, Modals
-│       ├── constants/               # Categories, storage locations, units
-│       ├── styles/app.css           # Responsive kitchen console theme
-│       ├── tests/App.test.jsx       # React Testing Library workflow tests
-│       ├── utils/formatters.js      # Freshness badge & error formatters
+│       ├── api/                     # Fetch client (http.js) + static localStorage demo (demoStore.js, demoSeed.js)
+│       ├── components/              # SummaryBar, AnalyticsPanel, ItemFilters, PantryList, MealMatcher, ShoppingListView, Modals, ImageUploadField & reactbits/
+│       ├── constants/               # Categories, 10 cuisines, storage locations, units
+│       ├── styles/app.css           # Editorial culinary light/dark CSS tokens & responsive styles
+│       ├── tests/                   # App.test.jsx, demoStore.test.js, reactbits.test.jsx
+│       ├── utils/formatters.js      # Freshness badge, image payload & error formatters
 │       └── App.jsx
 └── server/                          # Node.js + Express + Mongoose API
     ├── .env.example
     └── src/
         ├── config/                  # Environment loader & MongoDB connection lifecycle
-        ├── controllers/             # Thin HTTP handlers
-        ├── middleware/              # Zod request validator & centralized error handler
-        ├── models/                  # PantryItem & Recipe Mongoose schemas
-        ├── routes/                  # Modular Express routers
-        ├── seed/seedData.js         # Sample kitchen items & recipes CLI
-        ├── services/                # Freshness, meal matcher, unit conversion & CRUD services
-        ├── utils/                   # AppError, asyncHandler & ingredient normalization helpers
+        ├── controllers/             # health, image, item, recipe HTTP handlers
+        ├── middleware/              # Zod request validator, requestTiming & centralized error handler
+        ├── models/                  # PantryItem, Recipe & binary ImageAsset Mongoose schemas
+        ├── routes/                  # Modular Express routers (/api/health, /api/images, /api/items, /api/recipes)
+        ├── seed/                    # seedData.js, seedImages.js & bundled WebP assets
+        ├── services/                # Freshness, meal matcher, substitutions, image CRUD, unit conversion & cook deduction
+        ├── utils/                   # AppError, asyncHandler, culinary substitutions & ingredient normalization
         ├── validators/              # Zod schemas & regex escaping
         ├── app.js                   # Express app factory
         └── server.js                # Entry point & graceful shutdown
@@ -166,8 +169,8 @@ npm run dev
 npm test
 ```
 
-- `npm run test:server` — Runs Vitest + Supertest integration tests against `MONGODB_TEST_URI` (`pantry_test`), testing ingredient normalization, Zod validation, freshness classification, urgency sorting, meal scoring (excluding expired stock), metric/kitchen unit conversion (`kg → g`) during `cookRecipe`, and adding missing ingredients to the shopping list.
-- `npm run test:client` — Runs Vitest + React Testing Library UI tests covering Inventory rendering, Add Item validation/submission, Cook Now meal matching actions, and Shopping List restocking.
+- `npm run test:server` — Runs Vitest + Supertest integration tests (`api.test.js`, 7 tests) against `MONGODB_TEST_URI` (`pantry_test`), testing ingredient normalization, Zod validation, `$facet` analytics, unit conversion (`kg → g`), recipe editing (`PATCH /api/recipes/:id`), pantry substitutions, bulk restock, and MongoDB binary image storage (`/api/images`).
+- `npm run test:client` — Runs Vitest + React Testing Library tests (`demoStore.test.js`, `reactbits.test.jsx`, `App.test.jsx` — 9 tests total) covering Inventory Grid/Table views, theme switching, Add Item validation, recipe editing & substitution display, serving scaling, and Shopping List workflows.
 
 ### Production Frontend Build & GitHub Pages Static Demo
 
@@ -183,16 +186,20 @@ A static frontend demo (using seeded `localStorage` data via `VITE_DEMO_MODE=tru
 
 ## Screenshots & Demonstration
 
-> **[TODO before GitHub submission]:** Start the app with `npm run seed` and `npm run dev`, open `http://localhost:5173`, and add screenshots or a short screen recording here:
-> 1. Inventory tab showing expiring-soon & expired badges and quick quantity controls
-> 2. Cook Now tab showing 100% ready meals prioritizing expiring ingredients
-> 3. Shopping List tab showing quick add and Mark Bought restock flow
->
-> Example:
-> ```markdown
-> ![Pantry Inventory](docs/screenshots/inventory.png)
-> ![Cook Now Meal Matcher](docs/screenshots/meal-matcher.png)
-> ```
+### Inventory Dashboard (Grid View, KPIs & Storage Analytics)
+![Pantry Inventory](docs/screenshots/inventory.jpg)
+
+### Cook Now — Multi-Cuisine Meal Matcher & Serving Scaler
+![Cook Now Meal Matcher](docs/screenshots/cook-now.jpg)
+
+### Buy-List & Estimated Cost Generator
+![Shopping List & Cost Estimator](docs/screenshots/shopping-list.png)
+
+### Add / Edit Item Modal (MongoDB Image Upload Dropzone)
+![Add Pantry Item Modal](docs/screenshots/modal.jpg)
+
+### Dark Mode View
+![Dark Mode Shopping Planner](docs/screenshots/dark-mode.png)
 
 ---
 
