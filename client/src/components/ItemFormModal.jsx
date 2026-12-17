@@ -111,11 +111,18 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
       <div className="modal-card">
-        <div className="panel-header">
-          <h2 id="item-modal-title">{initialItem ? 'Edit Pantry Item' : 'Add Pantry Item'}</h2>
+        <div className="modal-header">
+          <div>
+            <h2 id="item-modal-title">
+              {initialItem ? 'Edit Pantry Item' : 'Add Pantry Item'}
+            </h2>
+            <p className="modal-subtitle">
+              Update ingredient stock, expiry tracking, and smart restock thresholds.
+            </p>
+          </div>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary btn-icon"
             aria-label="Close item dialog"
             onClick={onClose}
           >
@@ -123,150 +130,13 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="panel-body">
-          {errorMsg ? (
-            <div className="banner banner-error" role="alert">
-              <span>{errorMsg}</span>
-            </div>
-          ) : null}
-
-          <div className="form-grid">
-            <div className="field field-full">
-              <label htmlFor="item-name">Item Name</label>
-              <input
-                id="item-name"
-                className="input"
-                placeholder="e.g. Fresh Spinach, Milk, Basmati Rice"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-category">Category</label>
-              <select
-                id="item-category"
-                className="select"
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-              >
-                {ITEM_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-storage">Storage Location</label>
-              <select
-                id="item-storage"
-                className="select"
-                value={form.storage}
-                onChange={(e) => setForm({ ...form, storage: e.target.value })}
-              >
-                {STORAGE_LOCATIONS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-quantity">Quantity</label>
-              <input
-                id="item-quantity"
-                type="number"
-                step="0.1"
-                min="0"
-                className="input"
-                value={form.quantity}
-                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-unit">Unit</label>
-              <select
-                id="item-unit"
-                className="select"
-                value={form.unit}
-                onChange={(e) => setForm({ ...form, unit: e.target.value })}
-              >
-                {COMMON_UNITS.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-expiry">Expiry Date (optional)</label>
-              <input
-                id="item-expiry"
-                type="date"
-                className="input"
-                value={form.expiryDate}
-                onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-min">Low-Stock Alert Threshold</label>
-              <input
-                id="item-min"
-                type="number"
-                step="0.1"
-                min="0"
-                className="input"
-                value={form.minQuantity}
-                onChange={(e) => setForm({ ...form, minQuantity: e.target.value })}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-buy-qty">Planned Buy Qty</label>
-              <input
-                id="item-buy-qty"
-                type="number"
-                step="0.1"
-                min="0"
-                className="input"
-                value={form.plannedBuyQty}
-                onChange={(e) => setForm({ ...form, plannedBuyQty: e.target.value })}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="item-unit-price">Estimated Cost per Unit</label>
-              <input
-                id="item-unit-price"
-                type="number"
-                step="0.01"
-                min="0"
-                className="input"
-                value={form.estimatedUnitPrice}
-                onChange={(e) => setForm({ ...form, estimatedUnitPrice: e.target.value })}
-              />
-            </div>
-
-            <div className="field field-full">
-              <label htmlFor="item-notes">Notes (optional)</label>
-              <input
-                id="item-notes"
-                className="input"
-                placeholder="e.g. Opened yesterday, top shelf"
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              />
-            </div>
-
+        <form onSubmit={handleSubmit}>
+          <div className="modal-two-col">
             <ImageUploadField
               id="item-image-upload"
               label="Item Image (stored in MongoDB)"
+              variant="dropzone"
+              uploadButtonText="Upload Photo"
               previewUrl={form.previewUrl}
               onUploaded={({ imageId, previewUrl }) =>
                 setForm((prev) => ({ ...prev, imageId, previewUrl }))
@@ -274,19 +144,163 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
               onError={setErrorMsg}
             />
 
-            <div className="field field-full">
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                <input
-                  type="checkbox"
-                  checked={form.onShoppingList}
-                  onChange={(e) => setForm({ ...form, onShoppingList: e.target.checked })}
-                />
-                Include on Restock Shopping List
-              </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {errorMsg ? (
+                <div className="banner banner-error" role="alert">
+                  <span>{errorMsg}</span>
+                </div>
+              ) : null}
+
+              <div className="form-grid">
+                <div className="field field-full">
+                  <label htmlFor="item-name">Item Name</label>
+                  <input
+                    id="item-name"
+                    className="input"
+                    placeholder="e.g. Smoked Kashmiri Paprika, Chicken Thighs"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-category">Category</label>
+                  <select
+                    id="item-category"
+                    className="select"
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  >
+                    {ITEM_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-storage">Storage Location</label>
+                  <select
+                    id="item-storage"
+                    className="select"
+                    value={form.storage}
+                    onChange={(e) => setForm({ ...form, storage: e.target.value })}
+                  >
+                    {STORAGE_LOCATIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-quantity">Quantity</label>
+                  <input
+                    id="item-quantity"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    className="input mono"
+                    value={form.quantity}
+                    onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-unit">Unit</label>
+                  <select
+                    id="item-unit"
+                    className="select"
+                    value={form.unit}
+                    onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                  >
+                    {COMMON_UNITS.map((unit) => (
+                      <option key={unit} value={unit}>
+                        {unit}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-expiry">Expiry Date (optional)</label>
+                  <input
+                    id="item-expiry"
+                    type="date"
+                    className="input mono"
+                    value={form.expiryDate}
+                    onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-min">Low-Stock Alert Threshold</label>
+                  <input
+                    id="item-min"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    className="input mono"
+                    value={form.minQuantity}
+                    onChange={(e) => setForm({ ...form, minQuantity: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-buy-qty">Planned Buy Qty</label>
+                  <input
+                    id="item-buy-qty"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    className="input mono"
+                    value={form.plannedBuyQty}
+                    onChange={(e) => setForm({ ...form, plannedBuyQty: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="item-unit-price">Estimated Cost per Unit</label>
+                  <input
+                    id="item-unit-price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="input mono"
+                    value={form.estimatedUnitPrice}
+                    onChange={(e) => setForm({ ...form, estimatedUnitPrice: e.target.value })}
+                  />
+                </div>
+
+                <div className="field field-full">
+                  <label htmlFor="item-notes">Notes (optional)</label>
+                  <input
+                    id="item-notes"
+                    className="input"
+                    placeholder="e.g. Opened yesterday, top shelf"
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  />
+                </div>
+
+                <div className="field field-full">
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <input
+                      type="checkbox"
+                      checked={form.onShoppingList}
+                      onChange={(e) => setForm({ ...form, onShoppingList: e.target.checked })}
+                      style={{ accentColor: 'var(--primary)' }}
+                    />
+                    Include on Restock Shopping List
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <div className="modal-footer">
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
             </button>

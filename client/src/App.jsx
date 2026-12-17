@@ -373,12 +373,12 @@ export function App() {
 
             <button
               type="button"
-              className="theme-toggle"
+              className="theme-toggle btn-icon"
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
             >
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
 
             <span className={`health-pill ${dbConnected ? 'ok' : 'error'}`}>
@@ -449,6 +449,7 @@ export function App() {
               items={items}
               loading={loadingItems}
               viewMode={viewMode}
+              currency={currency}
               onAdjustQuantity={handleAdjustQuantity}
               onToggleShopping={handleToggleShopping}
               onEditItem={(item) => {

@@ -7,7 +7,6 @@ import {
   formatLabel,
 } from '../constants/pantryOptions.js';
 import { formatApiError } from '../utils/formatters.js';
-import { AnimatedContent } from './reactbits/AnimatedContent.jsx';
 import { CountUp } from './reactbits/CountUp.jsx';
 import { SpotlightCard } from './reactbits/SpotlightCard.jsx';
 
@@ -80,6 +79,9 @@ export function ShoppingListView({
   const parsedBudget = Number.parseFloat(budgetCap);
   const hasBudget = !Number.isNaN(parsedBudget) && parsedBudget > 0;
   const budgetDelta = hasBudget ? Number((parsedBudget - estimatedTotal).toFixed(2)) : 0;
+  const budgetRatioPct = hasBudget
+    ? Math.min(100, Math.round((estimatedTotal / parsedBudget) * 100))
+    : 0;
 
   function handleBudgetChange(value) {
     setBudgetCap(value);
@@ -210,14 +212,18 @@ export function ShoppingListView({
   }
 
   return (
-    <section aria-label="Buy-list and cost generator">
-      <div className="panel" style={{ marginBottom: '1rem' }}>
-        <div className="panel-header">
+    <section
+      aria-label="Buy-list and cost generator"
+      style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}
+    >
+      <div className="planner-card">
+        <div className="planner-header">
           <div>
             <h2>Buy-List &amp; Estimated Cost Generator ({shoppingItems.length})</h2>
+            <p>Plan restocks by cuisine, track live market estimates, and stay within your kitchen budget.</p>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
             {shoppingItems.length > 0 ? (
               <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyChecklist}>
                 <ClipboardCopy size={14} />
@@ -238,190 +244,232 @@ export function ShoppingListView({
           </div>
         </div>
 
-        <div className="panel-body">
-          {errorMsg ? (
-            <div className="banner banner-error" role="alert">
-              <span>{errorMsg}</span>
-            </div>
-          ) : null}
-          {infoMsg ? (
-            <div className="banner banner-success" role="status">
-              <span>{infoMsg}</span>
-            </div>
-          ) : null}
+        {errorMsg ? (
+          <div className="banner banner-error" role="alert">
+            <span>{errorMsg}</span>
+          </div>
+        ) : null}
+        {infoMsg ? (
+          <div className="banner banner-success" role="status">
+            <span>{infoMsg}</span>
+          </div>
+        ) : null}
 
-          <div className="cost-summary-grid" aria-label="Estimated cost summary">
-            <SpotlightCard className="summary-card" spotlightColor="rgba(34, 197, 94, 0.18)">
-              <div className="summary-label">Estimated Total Cost</div>
-              <div className="summary-value ok">
-                <CountUp to={estimatedTotal} decimals={2} prefix={currency} />
-              </div>
-            </SpotlightCard>
+        <div className="cost-summary-grid" aria-label="Estimated cost summary">
+          <SpotlightCard className="summary-card" spotlightColor="rgba(24, 51, 33, 0.10)">
+            <div className="summary-label">Estimated Total Cost</div>
+            <div className="summary-value ok">
+              <CountUp to={estimatedTotal} decimals={2} prefix={currency} />
+            </div>
+          </SpotlightCard>
 
-            <SpotlightCard
-              className="summary-card"
-              spotlightColor={
-                hasBudget && budgetDelta < 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(34, 197, 94, 0.14)'
-              }
-            >
-              <div className="summary-label">Budget Status</div>
-              <div
-                className={`summary-value ${
-                  !hasBudget ? '' : budgetDelta >= 0 ? 'ok' : 'danger'
+          <SpotlightCard
+            className="summary-card"
+            spotlightColor={
+              hasBudget && budgetDelta < 0 ? 'rgba(186, 26, 26, 0.12)' : 'rgba(46, 111, 64, 0.10)'
+            }
+          >
+            <div className="summary-label">Budget Status</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <span
+                className={`badge ${
+                  !hasBudget ? 'tone-muted' : budgetDelta >= 0 ? 'tone-ok' : 'tone-danger'
                 }`}
-                style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}
+                style={{ alignSelf: 'flex-start', fontSize: '0.8rem' }}
               >
+                <span className="status-dot" aria-hidden="true" />
                 {!hasBudget
                   ? 'No budget limit set'
                   : budgetDelta >= 0
                   ? `${currency}${budgetDelta.toFixed(2)} under budget`
                   : `Over by ${currency}${Math.abs(budgetDelta).toFixed(2)}`}
-              </div>
-            </SpotlightCard>
-
-            <SpotlightCard className="summary-card" spotlightColor="rgba(14, 165, 233, 0.14)">
-              <label htmlFor="budget-cap-input" className="summary-label" style={{ display: 'block' }}>
-                Target Budget &amp; Currency
-              </label>
-              <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.35rem' }}>
-                <select
-                  aria-label="Currency"
-                  className="select"
-                  style={{ width: 72 }}
-                  value={currency}
-                  onChange={(e) => onCurrencyChange(e.target.value)}
+              </span>
+              {hasBudget ? (
+                <div
+                  className="budget-track"
+                  role="progressbar"
+                  aria-valuenow={budgetRatioPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Budget utilization"
                 >
-                  {CURRENCIES.map((sym) => (
-                    <option key={sym} value={sym}>
-                      {sym}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  id="budget-cap-input"
-                  aria-label="Target budget"
-                  type="number"
-                  min="0"
-                  step="50"
-                  className="input"
-                  placeholder="Budget cap"
-                  value={budgetCap}
-                  onChange={(e) => handleBudgetChange(e.target.value)}
-                />
-              </div>
-            </SpotlightCard>
-          </div>
+                  <div
+                    className={`budget-fill ${budgetDelta < 0 ? 'over' : ''}`}
+                    style={{ width: `${budgetRatioPct}%` }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </SpotlightCard>
 
-          <div className="generator-bar">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={genBusy}
-              onClick={() => handleGenerate({ mode: 'low_and_expired' })}
-            >
-              <Sparkles size={14} />
-              Auto-Fill Low &amp; Expired Stock
-            </button>
-
-            <div className="restock-inline">
+          <SpotlightCard className="summary-card" spotlightColor="rgba(59, 110, 140, 0.10)">
+            <label htmlFor="budget-cap-input" className="summary-label" style={{ display: 'block' }}>
+              Target Budget &amp; Currency
+            </label>
+            <div style={{ display: 'flex', gap: '0.45rem' }}>
               <select
-                aria-label="Select cuisine to generate shopping list"
-                className="select"
-                style={{ width: 165 }}
-                value={genCuisine}
-                onChange={(e) => setGenCuisine(e.target.value)}
+                aria-label="Currency"
+                className="select mono"
+                style={{ width: 76 }}
+                value={currency}
+                onChange={(e) => onCurrencyChange(e.target.value)}
               >
-                {CUISINE_STYLES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+                {CURRENCIES.map((sym) => (
+                  <option key={sym} value={sym}>
+                    {sym}
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={genBusy}
-                onClick={() => handleGenerate({ mode: 'cuisine', cuisine: genCuisine })}
-              >
-                <Wand2 size={14} />
-                Generate Missing for {genCuisine}
-              </button>
+              <input
+                id="budget-cap-input"
+                aria-label="Target budget"
+                type="number"
+                min="0"
+                step="50"
+                className="input mono"
+                placeholder="Budget cap"
+                value={budgetCap}
+                onChange={(e) => handleBudgetChange(e.target.value)}
+              />
             </div>
-          </div>
-
-          {Object.keys(categoryCosts).length > 0 ? (
-            <div className="meta-row" style={{ marginBottom: '0.9rem' }}>
-              <span style={{ fontWeight: 600 }}>Cost by category:</span>
-              {Object.entries(categoryCosts).map(([cat, total]) => (
-                <span key={cat} className="tag">
-                  {formatLabel(cat)}: {currency}
-                  {total.toFixed(2)}
-                </span>
-              ))}
-            </div>
-          ) : null}
-
-          <form onSubmit={handleQuickAdd} className="quick-buy-grid">
-            <input
-              aria-label="New shopping item name"
-              className="input"
-              placeholder="Item to buy (e.g. Salmon Fillet, Saffron)..."
-              value={quickName}
-              onChange={(e) => setQuickName(e.target.value)}
-            />
-            <select
-              aria-label="New shopping item category"
-              className="select"
-              value={quickCategory}
-              onChange={(e) => setQuickCategory(e.target.value)}
-            >
-              {ITEM_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <input
-              aria-label="New shopping buy quantity"
-              type="number"
-              min="0.1"
-              step="0.1"
-              className="input"
-              placeholder="Qty"
-              value={quickQty}
-              onChange={(e) => setQuickQty(e.target.value)}
-            />
-            <select
-              aria-label="New shopping item unit"
-              className="select"
-              value={quickUnit}
-              onChange={(e) => setQuickUnit(e.target.value)}
-            >
-              {COMMON_UNITS.map((unit) => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
-            </select>
-            <input
-              aria-label="Estimated unit price"
-              type="number"
-              min="0"
-              step="0.5"
-              className="input"
-              placeholder={`Est. ${currency}/unit`}
-              value={quickPrice}
-              onChange={(e) => setQuickPrice(e.target.value)}
-            />
-            <button type="submit" className="btn btn-primary btn-sm" disabled={submittingQuick}>
-              <Plus size={14} />
-              Add Item
-            </button>
-          </form>
+          </SpotlightCard>
         </div>
+
+        <div className="generator-bar">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={genBusy}
+            onClick={() => handleGenerate({ mode: 'low_and_expired' })}
+          >
+            <Sparkles size={14} />
+            Auto-Fill Low &amp; Expired Stock
+          </button>
+
+          <div className="restock-inline">
+            <select
+              aria-label="Select cuisine to generate shopping list"
+              className="filter-select-pill"
+              value={genCuisine}
+              onChange={(e) => setGenCuisine(e.target.value)}
+            >
+              {CUISINE_STYLES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={genBusy}
+              onClick={() => handleGenerate({ mode: 'cuisine', cuisine: genCuisine })}
+            >
+              <Wand2 size={14} />
+              Generate Missing for {genCuisine}
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleQuickAdd} className="quick-buy-grid">
+          <input
+            aria-label="New shopping item name"
+            className="input"
+            placeholder="Quick-add ingredient (e.g. Salmon Fillet, Saffron)..."
+            value={quickName}
+            onChange={(e) => setQuickName(e.target.value)}
+          />
+          <select
+            aria-label="New shopping item category"
+            className="select"
+            value={quickCategory}
+            onChange={(e) => setQuickCategory(e.target.value)}
+          >
+            {ITEM_CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label="New shopping buy quantity"
+            type="number"
+            min="0.1"
+            step="0.1"
+            className="input mono"
+            placeholder="Qty"
+            value={quickQty}
+            onChange={(e) => setQuickQty(e.target.value)}
+          />
+          <select
+            aria-label="New shopping item unit"
+            className="select"
+            value={quickUnit}
+            onChange={(e) => setQuickUnit(e.target.value)}
+          >
+            {COMMON_UNITS.map((unit) => (
+              <option key={unit} value={unit}>
+                {unit}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label="Estimated unit price"
+            type="number"
+            min="0"
+            step="0.5"
+            className="input mono"
+            placeholder={`Est. ${currency}/unit`}
+            value={quickPrice}
+            onChange={(e) => setQuickPrice(e.target.value)}
+          />
+          <button type="submit" className="btn btn-secondary btn-sm" disabled={submittingQuick}>
+            <Plus size={14} />
+            Add Item
+          </button>
+        </form>
+
+        {Object.keys(categoryCosts).length > 0 ? (
+          <div
+            className="meta-row"
+            style={{
+              paddingTop: '0.65rem',
+              borderTop: '1px solid var(--border-color)',
+            }}
+          >
+            <span
+              style={{
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                color: 'var(--text-muted)',
+              }}
+            >
+              Category Spend:
+            </span>
+            {Object.entries(categoryCosts).map(([cat, total]) => (
+              <span key={cat} className="tag">
+                {formatLabel(cat)}{' '}
+                <strong className="mono" style={{ color: 'var(--accent)' }}>
+                  {currency}
+                  {total.toFixed(2)}
+                </strong>
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div className="panel">
+        <div className="panel-header">
+          <div>
+            <h3>Grocery Buy List</h3>
+            <span className="summary-meta">Edit quantities or market prices below</span>
+          </div>
+          <span className="summary-meta mono">{shoppingItems.length} items queued</span>
+        </div>
+
         {shoppingItems.length === 0 ? (
           <div className="empty-state">
             <strong>Your buy list is empty</strong>
@@ -431,118 +479,157 @@ export function ShoppingListView({
             </p>
           </div>
         ) : (
-          <div className="shopping-list">
-            {shoppingItems.map((item, idx) => {
-              const buyQtyVal = getBuyQtyValue(item);
-              const unitPriceVal = getUnitPriceValue(item);
-              const lineTotal = computeLineTotal(item);
+          <div className="table-wrap">
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Ingredient</th>
+                  <th>Category</th>
+                  <th>Buy Qty</th>
+                  <th>Unit Price</th>
+                  <th>Line Total</th>
+                  <th style={{ textAlign: 'right' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shoppingItems.map((item) => {
+                  const buyQtyVal = getBuyQtyValue(item);
+                  const unitPriceVal = getUnitPriceValue(item);
+                  const lineTotal = computeLineTotal(item);
 
-              return (
-                <AnimatedContent key={item._id} index={idx}>
-                  <div className="shopping-row">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.name}
-                        className="thumb-sm"
-                        loading="lazy"
-                      />
-                    ) : null}
-                    <div>
-                      <strong>{item.name}</strong>
-                      <div className="meta-row" style={{ marginTop: 2 }}>
+                  return (
+                    <tr key={item._id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.name}
+                              className="thumb-sm"
+                              loading="lazy"
+                            />
+                          ) : null}
+                          <div>
+                            <strong
+                              style={{
+                                fontFamily: 'var(--font-headline)',
+                                fontSize: '1.15rem',
+                                fontWeight: 600,
+                              }}
+                            >
+                              {item.name}
+                            </strong>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                              {formatLabel(item.storage)} · In stock: {item.quantity} {item.unit}
+                              {item.notes ? ` · ${item.notes}` : ''}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
                         <span className="tag">{formatLabel(item.category)}</span>
-                        <span className="tag">{formatLabel(item.storage)}</span>
-                        <span>
-                          In stock: {item.quantity} {item.unit}
+                      </td>
+                      <td>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <input
+                            id={`buy-qty-${item._id}`}
+                            aria-label={`Buy qty for ${item.name}`}
+                            type="number"
+                            min="0.1"
+                            step="0.1"
+                            className="input mono"
+                            style={{ width: 76, padding: '0.32rem 0.5rem' }}
+                            value={buyQtyVal}
+                            onChange={(e) =>
+                              setBuyQtyDraft((prev) => ({ ...prev, [item._id]: e.target.value }))
+                            }
+                            onBlur={() => persistLineCost(item)}
+                          />
+                          <span className="summary-meta">{item.unit}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <span className="summary-meta mono">{currency}</span>
+                          <input
+                            id={`unit-price-${item._id}`}
+                            aria-label={`Est. unit price for ${item.name}`}
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            className="input mono"
+                            style={{ width: 82, padding: '0.32rem 0.5rem' }}
+                            value={unitPriceVal}
+                            onChange={(e) =>
+                              setUnitPriceDraft((prev) => ({ ...prev, [item._id]: e.target.value }))
+                            }
+                            onBlur={() => persistLineCost(item)}
+                          />
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          className="line-total-text"
+                          aria-label={`Line total for ${item.name}`}
+                        >
+                          {currency}
+                          {lineTotal.toFixed(2)}
                         </span>
-                        {item.notes ? <span>• {item.notes}</span> : null}
-                      </div>
-                    </div>
-                  </div>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ borderColor: 'var(--primary)', color: 'var(--primary)' }}
+                            onClick={() => {
+                              const added = Number.parseFloat(buyQtyVal);
+                              const price = Number.parseFloat(unitPriceVal);
+                              if (Number.isNaN(added) || added <= 0) {
+                                setErrorMsg('Bought quantity must be greater than zero.');
+                                return;
+                              }
+                              setErrorMsg('');
+                              onRestockItem(
+                                item,
+                                Number((item.quantity + added).toFixed(2)),
+                                added,
+                                Number.isNaN(price) || price < 0 ? 0 : price
+                              );
+                            }}
+                          >
+                            <Check size={13} />
+                            Mark Bought
+                          </button>
 
-                  <div className="restock-inline">
-                    <label htmlFor={`buy-qty-${item._id}`} style={{ fontSize: '0.78rem' }}>
-                      Buy ({item.unit}):
-                    </label>
-                    <input
-                      id={`buy-qty-${item._id}`}
-                      aria-label={`Buy qty for ${item.name}`}
-                      type="number"
-                      min="0.1"
-                      step="0.1"
-                      className="input"
-                      style={{ width: 78 }}
-                      value={buyQtyVal}
-                      onChange={(e) =>
-                        setBuyQtyDraft((prev) => ({ ...prev, [item._id]: e.target.value }))
-                      }
-                      onBlur={() => persistLineCost(item)}
-                    />
-
-                    <label htmlFor={`unit-price-${item._id}`} style={{ fontSize: '0.78rem' }}>
-                      {currency}/{item.unit}:
-                    </label>
-                    <input
-                      id={`unit-price-${item._id}`}
-                      aria-label={`Est. unit price for ${item.name}`}
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      className="input"
-                      style={{ width: 82 }}
-                      value={unitPriceVal}
-                      onChange={(e) =>
-                        setUnitPriceDraft((prev) => ({ ...prev, [item._id]: e.target.value }))
-                      }
-                      onBlur={() => persistLineCost(item)}
-                    />
-
-                    <span
-                      className="line-total-pill"
-                      aria-label={`Line total for ${item.name}`}
-                    >
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-icon"
+                            aria-label={`Remove ${item.name} from shopping list`}
+                            onClick={() => onRemoveFromList(item)}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="grand-total-row">
+                  <td colSpan={4} style={{ textAlign: 'right', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                    Grand Estimated Total
+                  </td>
+                  <td colSpan={2}>
+                    <span className="grand-total-value">
                       {currency}
-                      {lineTotal.toFixed(2)}
+                      {estimatedTotal.toFixed(2)}
                     </span>
-
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => {
-                        const added = Number.parseFloat(buyQtyVal);
-                        const price = Number.parseFloat(unitPriceVal);
-                        if (Number.isNaN(added) || added <= 0) {
-                          setErrorMsg('Bought quantity must be greater than zero.');
-                          return;
-                        }
-                        setErrorMsg('');
-                        onRestockItem(
-                          item,
-                          Number((item.quantity + added).toFixed(2)),
-                          added,
-                          Number.isNaN(price) || price < 0 ? 0 : price
-                        );
-                      }}
-                    >
-                      <Check size={14} />
-                      Mark Bought
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      aria-label={`Remove ${item.name} from shopping list`}
-                      onClick={() => onRemoveFromList(item)}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                  </div>
-                </AnimatedContent>
-              );
-            })}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
         )}
       </div>

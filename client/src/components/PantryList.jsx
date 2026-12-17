@@ -9,6 +9,7 @@ export function PantryList({
   items,
   loading,
   viewMode = 'grid',
+  currency = '₹',
   onAdjustQuantity,
   onToggleShopping,
   onEditItem,
@@ -66,11 +67,11 @@ export function PantryList({
     return (
       <button
         type="button"
-        className="btn btn-danger-outline btn-sm"
+        className="btn btn-danger-outline btn-icon"
         aria-label={`Delete ${item.name}`}
         onClick={() => setConfirmDeleteId(item._id)}
       >
-        <Trash2 size={13} />
+        <Trash2 size={14} />
       </button>
     );
   }
@@ -87,7 +88,7 @@ export function PantryList({
                 <th>Storage</th>
                 <th>Quantity</th>
                 <th>Freshness</th>
-                <th>Actions</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -97,7 +98,7 @@ export function PantryList({
                 return (
                   <tr key={item._id}>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
                         {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
@@ -107,7 +108,15 @@ export function PantryList({
                           />
                         ) : null}
                         <div>
-                          <strong>{item.name}</strong>
+                          <strong
+                            style={{
+                              fontFamily: 'var(--font-headline)',
+                              fontSize: '1.18rem',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {item.name}
+                          </strong>
                           {item.notes ? (
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                               {item.notes}
@@ -121,10 +130,10 @@ export function PantryList({
                     </td>
                     <td>{formatLabel(item.storage)}</td>
                     <td>
-                      <div className="qty-controls">
+                      <div className="pill-stepper">
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className="stepper-btn"
                           aria-label={`Decrease ${item.name} quantity`}
                           disabled={item.quantity <= 0}
                           onClick={() =>
@@ -136,12 +145,12 @@ export function PantryList({
                         >
                           <Minus size={12} />
                         </button>
-                        <span style={{ minWidth: 58, textAlign: 'center', fontWeight: 600 }}>
+                        <span className="stepper-value">
                           {item.quantity} {item.unit}
                         </span>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className="stepper-btn"
                           aria-label={`Increase ${item.name} quantity`}
                           onClick={() =>
                             onAdjustQuantity(item, Number((item.quantity + step).toFixed(2)))
@@ -152,20 +161,25 @@ export function PantryList({
                       </div>
                     </td>
                     <td>
-                      <span className={`badge tone-${badge.tone}`}>{badge.label}</span>
+                      <span className={`badge tone-${badge.tone}`}>
+                        <span className="status-dot" aria-hidden="true" />
+                        {badge.label}
+                      </span>
                     </td>
-                    <td>
-                      <div style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className={`btn btn-sm ${
+                            item.onShoppingList ? 'btn-primary' : 'btn-secondary'
+                          }`}
                           onClick={() => onToggleShopping(item)}
                         >
                           {item.onShoppingList ? 'In List' : '+ List'}
                         </button>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className="btn btn-secondary btn-icon"
                           aria-label={`Edit ${item.name}`}
                           onClick={() => onEditItem(item)}
                         >
@@ -191,10 +205,10 @@ export function PantryList({
         const step = ['kg', 'l'].includes(item.unit.toLowerCase()) ? 0.5 : 1;
         const spotlight =
           item.freshness === 'expired'
-            ? 'rgba(239, 68, 68, 0.16)'
+            ? 'rgba(186, 26, 26, 0.12)'
             : item.freshness === 'expiring_soon'
-            ? 'rgba(245, 158, 11, 0.17)'
-            : 'rgba(34, 197, 94, 0.14)';
+            ? 'rgba(180, 83, 9, 0.12)'
+            : 'rgba(24, 51, 33, 0.08)';
 
         return (
           <AnimatedContent key={item._id} index={idx}>
@@ -203,104 +217,112 @@ export function PantryList({
               className={`item-card ${item.freshness}`}
               spotlightColor={spotlight}
             >
-            <div>
-              {item.imageUrl ? (
-                <div className="card-media">
-                  <img src={item.imageUrl} alt={item.name} loading="lazy" />
-                  <span className={`badge tone-${badge.tone} media-overlay-badge`}>
-                    {badge.label}
-                  </span>
-                </div>
-              ) : null}
-
-              <div className="card-top">
-                <h3 className="card-title">{item.name}</h3>
-                {!item.imageUrl ? (
-                  <span className={`badge tone-${badge.tone}`}>{badge.label}</span>
+              <div>
+                {item.imageUrl ? (
+                  <div className="card-media">
+                    <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                    <span className="badge media-badge-left">{formatLabel(item.storage)}</span>
+                    <span className={`badge tone-${badge.tone} media-badge-right`}>
+                      <span className="status-dot" aria-hidden="true" />
+                      {badge.label}
+                    </span>
+                  </div>
                 ) : null}
-              </div>
 
-              <div className="meta-row">
-                <span className="tag">{formatLabel(item.storage)}</span>
-                <span className="tag">{formatLabel(item.category)}</span>
-                {item.isLowStock && item.quantity > 0 ? (
-                  <span className="badge tone-warning">Low Stock</span>
-                ) : null}
-                {item.onShoppingList ? (
-                  <span className="badge tone-neutral">On List</span>
-                ) : null}
-              </div>
+                <div className="card-content">
+                  <div className="card-top">
+                    <h3 className="card-title">{item.name}</h3>
+                    {item.estimatedUnitPrice > 0 ? (
+                      <span className="card-price">
+                        {currency}
+                        {Number(item.estimatedUnitPrice).toFixed(
+                          item.estimatedUnitPrice % 1 === 0 ? 0 : 2
+                        )}
+                        /{item.unit}
+                      </span>
+                    ) : null}
+                  </div>
 
-              {item.notes ? (
-                <p
-                  style={{
-                    margin: '0.5rem 0 0',
-                    fontSize: '0.82rem',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  {item.notes}
-                </p>
-              ) : null}
-            </div>
+                  <div className="meta-row">
+                    <span className="tag">{formatLabel(item.category)}</span>
+                    {!item.imageUrl ? (
+                      <span className="tag">{formatLabel(item.storage)}</span>
+                    ) : null}
+                    {!item.imageUrl ? (
+                      <span className={`badge tone-${badge.tone}`}>{badge.label}</span>
+                    ) : null}
+                    {item.isLowStock && item.quantity > 0 ? (
+                      <span className="badge tone-warning">Low Stock</span>
+                    ) : null}
+                    {item.onShoppingList ? (
+                      <span className="badge tone-neutral">On List</span>
+                    ) : null}
+                  </div>
 
-            <div>
-              <div className="qty-bar">
-                <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>
-                  {item.quantity} {item.unit}
-                </span>
-                <div className="qty-controls">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    aria-label={`Decrease ${item.name} quantity`}
-                    disabled={item.quantity <= 0}
-                    onClick={() =>
-                      onAdjustQuantity(
-                        item,
-                        Math.max(0, Number((item.quantity - step).toFixed(2)))
-                      )
-                    }
-                  >
-                    <Minus size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    aria-label={`Increase ${item.name} quantity`}
-                    onClick={() =>
-                      onAdjustQuantity(item, Number((item.quantity + step).toFixed(2)))
-                    }
-                  >
-                    <Plus size={13} />
-                  </button>
+                  {item.notes ? <p className="card-notes">{item.notes}</p> : null}
                 </div>
               </div>
 
-              <div className="card-actions" style={{ marginTop: '0.65rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => onToggleShopping(item)}
-                >
-                  <ShoppingCart size={13} />
-                  {item.onShoppingList ? 'In List' : 'Add to List'}
-                </button>
+              <div className="card-footer-wrap">
+                <div className="qty-bar">
+                  <span className="summary-meta">Stock level</span>
+                  <div className="pill-stepper">
+                    <button
+                      type="button"
+                      className="stepper-btn"
+                      aria-label={`Decrease ${item.name} quantity`}
+                      disabled={item.quantity <= 0}
+                      onClick={() =>
+                        onAdjustQuantity(
+                          item,
+                          Math.max(0, Number((item.quantity - step).toFixed(2)))
+                        )
+                      }
+                    >
+                      <Minus size={12} />
+                    </button>
+                    <span className="stepper-value">
+                      {item.quantity} {item.unit}
+                    </span>
+                    <button
+                      type="button"
+                      className="stepper-btn"
+                      aria-label={`Increase ${item.name} quantity`}
+                      onClick={() =>
+                        onAdjustQuantity(item, Number((item.quantity + step).toFixed(2)))
+                      }
+                    >
+                      <Plus size={12} />
+                    </button>
+                  </div>
+                </div>
 
-                <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
+                <div className="card-actions">
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    aria-label={`Edit ${item.name}`}
-                    onClick={() => onEditItem(item)}
+                    className={`btn btn-sm ${
+                      item.onShoppingList ? 'btn-primary' : 'btn-secondary'
+                    }`}
+                    onClick={() => onToggleShopping(item)}
                   >
-                    <Pencil size={13} />
+                    <ShoppingCart size={13} />
+                    {item.onShoppingList ? 'In List' : 'Add to List'}
                   </button>
 
-                  {renderDeleteControl(item)}
+                  <div style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-icon"
+                      aria-label={`Edit ${item.name}`}
+                      onClick={() => onEditItem(item)}
+                    >
+                      <Pencil size={13} />
+                    </button>
+
+                    {renderDeleteControl(item)}
+                  </div>
                 </div>
               </div>
-            </div>
             </SpotlightCard>
           </AnimatedContent>
         );

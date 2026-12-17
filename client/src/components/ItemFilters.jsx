@@ -1,3 +1,4 @@
+import { LayoutGrid, RotateCcw, Search, Table } from 'lucide-react';
 import {
   FRESHNESS_FILTERS,
   ITEM_CATEGORIES,
@@ -20,24 +21,26 @@ export function ItemFilters({
   const breakdown = summary?.categoryBreakdown ?? {};
 
   return (
-    <>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
       <section className="filters-bar" aria-label="Inventory filters">
-        <input
-          type="search"
-          aria-label="Search pantry items"
-          className="input"
-          placeholder="Search meats, spices, herbs, groceries..."
-          value={filters.q}
-          onChange={(e) => onChange({ ...filters, q: e.target.value })}
-        />
+        <div className="search-pill">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search pantry items"
+            placeholder="Search spices, herbs, meats, produce..."
+            value={filters.q}
+            onChange={(e) => onChange({ ...filters, q: e.target.value })}
+          />
+        </div>
 
         <select
           aria-label="Filter by category"
-          className="select"
+          className="filter-select-pill"
           value={filters.category}
           onChange={(e) => onChange({ ...filters, category: e.target.value })}
         >
-          <option value="">All categories</option>
+          <option value="">Category: All</option>
           {ITEM_CATEGORIES.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
@@ -47,11 +50,11 @@ export function ItemFilters({
 
         <select
           aria-label="Filter by storage"
-          className="select"
+          className="filter-select-pill"
           value={filters.storage}
           onChange={(e) => onChange({ ...filters, storage: e.target.value })}
         >
-          <option value="">All storage</option>
+          <option value="">Storage: All</option>
           {STORAGE_LOCATIONS.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
@@ -61,11 +64,11 @@ export function ItemFilters({
 
         <select
           aria-label="Filter by freshness"
-          className="select"
+          className="filter-select-pill"
           value={filters.freshness}
           onChange={(e) => onChange({ ...filters, freshness: e.target.value })}
         >
-          <option value="">All freshness</option>
+          <option value="">Freshness: All</option>
           {FRESHNESS_FILTERS.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
@@ -79,6 +82,7 @@ export function ItemFilters({
           disabled={!hasFilters}
           onClick={onReset}
         >
+          <RotateCcw size={13} />
           Reset
         </button>
       </section>
@@ -115,6 +119,7 @@ export function ItemFilters({
             className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
             onClick={() => onViewModeChange('grid')}
           >
+            <LayoutGrid size={14} aria-hidden="true" />
             Grid
           </button>
           <button
@@ -122,10 +127,11 @@ export function ItemFilters({
             className={`view-btn ${viewMode === 'table' ? 'active' : ''}`}
             onClick={() => onViewModeChange('table')}
           >
+            <Table size={14} aria-hidden="true" />
             Table
           </button>
         </div>
       </div>
-    </>
+    </div>
   );
 }

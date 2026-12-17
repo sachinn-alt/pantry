@@ -9,14 +9,12 @@ export function AnalyticsPanel({ analytics }) {
   const topCooked = analytics.topCookedRecipes ?? [];
 
   return (
-    <SpotlightCard
-      as="section"
-      className="analytics-panel"
-      aria-label="Kitchen storage analytics"
-      spotlightColor="rgba(22, 163, 74, 0.12)"
-    >
-      <div>
-        <div className="summary-label">Storage Distribution (MongoDB $facet)</div>
+    <section className="analytics-panel" aria-label="Kitchen storage analytics">
+      <SpotlightCard className="analytics-card" spotlightColor="rgba(24, 51, 33, 0.08)">
+        <div className="analytics-head">
+          <h3 className="analytics-title">Storage Distribution (MongoDB $facet)</h3>
+          <span className="summary-meta mono">{totalInStock} total items</span>
+        </div>
         <div className="storage-bar-track" role="img" aria-label="Storage distribution bar">
           {totalInStock > 0
             ? storageItems.map((entry) => {
@@ -36,28 +34,35 @@ export function AnalyticsPanel({ analytics }) {
           {storageItems.map((entry) => (
             <span key={entry.storage} className="legend-item">
               <span className={`legend-dot storage-${entry.storage}`} />
-              {formatLabel(entry.storage)}: <strong>{entry.count}</strong>
+              {formatLabel(entry.storage)}{' '}
+              <strong className="mono">{entry.count}</strong>
             </span>
           ))}
         </div>
-      </div>
+      </SpotlightCard>
 
-      <div>
-        <div className="summary-label">Most Cooked Dishes</div>
+      <SpotlightCard className="analytics-card" spotlightColor="rgba(162, 62, 24, 0.08)">
+        <div className="analytics-head">
+          <h3 className="analytics-title">Most Cooked Dishes</h3>
+          <span className="summary-meta">Kitchen history</span>
+        </div>
         {topCooked.length === 0 ? (
-          <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          <p className="summary-meta" style={{ margin: 0 }}>
             Cook a matched recipe in &quot;Cook Now&quot; to track cooking stats.
           </p>
         ) : (
-          <div className="meta-row" style={{ marginTop: '0.45rem' }}>
+          <div className="pill-strip">
             {topCooked.map((recipe) => (
               <span key={recipe._id} className="tag">
-                {recipe.title} ({recipe.timesCooked}x)
+                {recipe.title}{' '}
+                <span className="mono" style={{ color: 'var(--accent)' }}>
+                  · {recipe.timesCooked}x
+                </span>
               </span>
             ))}
           </div>
         )}
-      </div>
-    </SpotlightCard>
+      </SpotlightCard>
+    </section>
   );
 }

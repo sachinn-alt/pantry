@@ -92,11 +92,16 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
       <div className="modal-card">
-        <div className="panel-header">
-          <h2 id="recipe-modal-title">Add Multi-Cuisine Recipe</h2>
+        <div className="modal-header">
+          <div>
+            <h2 id="recipe-modal-title">Add Multi-Cuisine Recipe</h2>
+            <p className="modal-subtitle">
+              Add a dish to match against your live pantry inventory and auto-deduct stock.
+            </p>
+          </div>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary btn-icon"
             aria-label="Close recipe dialog"
             onClick={handleClose}
           >
@@ -104,91 +109,112 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="panel-body">
-          {errorMsg ? (
-            <div className="banner banner-error" role="alert">
-              <span>{errorMsg}</span>
-            </div>
-          ) : null}
-
-          <div className="form-grid">
-            <div className="field field-full">
-              <label htmlFor="recipe-title">Recipe Title</label>
-              <input
-                id="recipe-title"
-                className="input"
-                placeholder="e.g. Herb & Garlic Lamb Chops"
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="recipe-cuisine">Cuisine Style</label>
-              <select
-                id="recipe-cuisine"
-                className="select"
-                value={form.cuisine}
-                onChange={(e) => setForm({ ...form, cuisine: e.target.value })}
-              >
-                {CUISINE_STYLES.map((cuisine) => (
-                  <option key={cuisine} value={cuisine}>
-                    {cuisine}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="recipe-prep">Prep Time (minutes)</label>
-              <input
-                id="recipe-prep"
-                type="number"
-                min="1"
-                className="input"
-                value={form.prepMinutes}
-                onChange={(e) => setForm({ ...form, prepMinutes: e.target.value })}
-              />
-            </div>
-
-            <div className="field field-full">
-              <label htmlFor="recipe-ingredients">
-                Ingredients — meats, herbs, spices &amp; staples (Name, Qty, Unit per line)
-              </label>
-              <textarea
-                id="recipe-ingredients"
-                className="textarea"
-                rows={4}
-                placeholder={'Chicken Thighs, 400, g\nGaram Masala, 1.5, tsp\nFresh Cilantro, 15, g'}
-                value={form.ingredientsText}
-                onChange={(e) => setForm({ ...form, ingredientsText: e.target.value })}
-              />
-            </div>
-
-            <div className="field field-full">
-              <label htmlFor="recipe-instructions">Cooking Steps (one per line)</label>
-              <textarea
-                id="recipe-instructions"
-                className="textarea"
-                rows={3}
-                placeholder={'Marinate chicken with spices for 15 minutes\nSear until golden and garnish with cilantro'}
-                value={form.instructionsText}
-                onChange={(e) => setForm({ ...form, instructionsText: e.target.value })}
-              />
-            </div>
-
+        <form onSubmit={handleSubmit}>
+          <div className="modal-two-col">
             <ImageUploadField
               id="recipe-image-upload"
               label="Dish Image (stored in MongoDB)"
+              variant="dropzone"
+              uploadButtonText="Upload Dish Photo"
               previewUrl={form.previewUrl}
               onUploaded={({ imageId, previewUrl }) =>
                 setForm((prev) => ({ ...prev, imageId, previewUrl }))
               }
               onError={setErrorMsg}
             />
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {errorMsg ? (
+                <div className="banner banner-error" role="alert">
+                  <span>{errorMsg}</span>
+                </div>
+              ) : null}
+
+              <div className="form-grid">
+                <div className="field field-full">
+                  <label htmlFor="recipe-title">Recipe Title</label>
+                  <input
+                    id="recipe-title"
+                    className="input"
+                    placeholder="e.g. Thai Green Curry, Herb & Garlic Lamb Chops"
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="recipe-cuisine">Cuisine Style</label>
+                  <select
+                    id="recipe-cuisine"
+                    className="select"
+                    value={form.cuisine}
+                    onChange={(e) => setForm({ ...form, cuisine: e.target.value })}
+                  >
+                    {CUISINE_STYLES.map((cuisine) => (
+                      <option key={cuisine} value={cuisine}>
+                        {cuisine}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
+                  <div className="field">
+                    <label htmlFor="recipe-prep">Prep Time (minutes)</label>
+                    <input
+                      id="recipe-prep"
+                      type="number"
+                      min="1"
+                      className="input mono"
+                      value={form.prepMinutes}
+                      onChange={(e) => setForm({ ...form, prepMinutes: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="recipe-servings">Base Servings</label>
+                    <input
+                      id="recipe-servings"
+                      type="number"
+                      min="1"
+                      max="20"
+                      className="input mono"
+                      value={form.servings}
+                      onChange={(e) => setForm({ ...form, servings: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="field field-full">
+                  <label htmlFor="recipe-ingredients">
+                    Ingredients — meats, herbs, spices &amp; staples (Name, Qty, Unit per line)
+                  </label>
+                  <textarea
+                    id="recipe-ingredients"
+                    className="textarea mono"
+                    rows={4}
+                    placeholder={'Chicken Thighs, 400, g\nGaram Masala, 1.5, tsp\nFresh Cilantro, 15, g'}
+                    value={form.ingredientsText}
+                    onChange={(e) => setForm({ ...form, ingredientsText: e.target.value })}
+                  />
+                </div>
+
+                <div className="field field-full">
+                  <label htmlFor="recipe-instructions">Cooking Steps (one per line)</label>
+                  <textarea
+                    id="recipe-instructions"
+                    className="textarea"
+                    rows={3}
+                    placeholder={'Marinate chicken with spices for 15 minutes\nSear until golden and garnish with cilantro'}
+                    value={form.instructionsText}
+                    onChange={(e) => setForm({ ...form, instructionsText: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <div className="modal-footer">
             <button type="button" className="btn btn-secondary" onClick={handleClose}>
               Cancel
             </button>
