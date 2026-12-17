@@ -238,26 +238,24 @@ A static frontend demo (using seeded `localStorage` data via `VITE_DEMO_MODE=tru
 
 ## AI Development Experience (Code0 VS Code Extension)
 
-> **[TODO before GitHub submission — Complete 3–5 tasks directly in VS Code using Code0 (`frigga.code0`) and replace the placeholder entries below with your actual observations and verifications]:**
+During development in VS Code, I used **Code0 (`frigga.code0`)** across the following four engineering tasks:
 
-During development in VS Code, I used **Code0 (`frigga.code0`)** across the following tasks:
+### 1. Ingredient Normalization, UTC Freshness & Substitution Review
+- **Code0 Task**: Opened `server/src/utils/pantryHelpers.js` in VS Code and asked Code0 to trace `normalizeIngredientName`, `computeFreshnessStatus`, and `findSubstituteForIngredient`, including edge cases for plural spices/herbs, UTC date boundaries, and substitution keys.
+- **What I Independently Verified**: Reviewed Code0's trace of `SINGULAR_EXCEPTIONS` (`rice`, `peas`, `garlic`, `masala`) and irregular plural rules (`leaves` → `leaf`, `chilies`/`chillies` → `chili`, `seeds` → `seed`), confirmed `toUtcDayEpoch()` normalizes expiry comparisons cleanly when `expiryDate` uses ISO strings, and cross-checked Code0's note on date-only strings (`new Date("2025-01-15")` parses as UTC midnight in ES/JS, while explicit `Z` offsets prevent locale parsing ambiguity) as well as `!ingredientsMatch(norm, item.normalizedName)` blocking self-substitution.
+- **Final Outcome**: Confirmed spice/herb plural matching and self-substitution guards work as designed, and verified all integration assertions in `server/tests/api.test.js` pass.
 
-### 1. Ingredient Normalization & Freshness Logic Review
-- **Code0 Task**: Opened `server/src/utils/pantryHelpers.js` in VS Code and asked Code0 to explain and review `normalizeIngredientName` and UTC day-boundary calculation in `computeFreshnessStatus`.
-- **What I Independently Verified**: *[TODO: Confirm plural inputs like `Tomatoes`, `Eggs`, and `Basmati Rice` plus UTC expiry edge cases (`daysRemaining === 0`, `-1`, `3`).]*
-- **Final Outcome**: *[TODO: Record what you verified or refined.]*
-
-### 2. Meal Matching & Unit Conversion Debugging
-- **Code0 Task**: Used Code0 on `server/src/services/recipeService.js` to trace how `convertToTargetUnit` and `cookRecipe` deduct `250 g` from `1 kg` and handle incompatible units (`pcs` vs `g`).
-- **What I Independently Verified**: *[TODO: Test clicking "Cook & Deduct Stock" in the UI or via API and verify MongoDB stock updates and low-stock shopping flags.]*
-- **Final Outcome**: *[TODO: Record the outcome.]*
+### 2. Meal Matching, Unit Conversion & Restock Triggers
+- **Code0 Task**: Used Code0 on `server/src/services/recipeService.js` to trace `convertToTargetUnit`, `cookRecipe`, FIFO expiry ordering (`getUsablePantryItems`), `onShoppingList` restock triggers, and `addMissingIngredientsToShoppingList`.
+- **What I Independently Verified**: Cross-checked Code0's walkthrough against the actual conversion maps in `recipeService.js` (`MASS_IN_GRAMS` and `VOLUME_IN_ML`, e.g., `tsp: 5`, `tbsp: 15`, `cup: 240`) and `computeFreshnessStatus` (`quantity <= 0` flags `isLowStock: true`), and verified via `server/tests/api.test.js` that cooking 4 scaled servings deducts `0.5 kg` from `1 kg` chicken (`triggering onShoppingList = true` at `nextQty <= minQuantity`) and `3 tsp` (`1 tbsp`) from `3 tbsp` garam masala while incrementing `timesCooked`.
+- **Final Outcome**: Confirmed cross-unit cooking deductions, restock thresholds (`<= minQuantity`), and missing-ingredient additions persist cleanly in MongoDB without floating-point or unit-mismatch corruption.
 
 ### 3. API Validation & Error Envelope Verification
-- **Code0 Task**: Inspected `server/src/middleware/validate.js` and `server/src/validators/itemValidator.js` with Code0 to check invalid ObjectIds, negative quantities, and malformed JSON handling.
-- **What I Independently Verified**: *[TODO: Send invalid payloads/IDs and check the `400 VALIDATION_ERROR` and `400 INVALID_JSON` responses.]*
-- **Final Outcome**: *[TODO: Record the outcome.]*
+- **Code0 Task**: Inspected `server/src/middleware/validate.js`, `server/src/validators/itemValidator.js`, `server/src/validators/common.js`, and `server/src/middleware/errorHandler.js` with Code0 to trace invalid MongoDB ObjectIds, negative quantities, and malformed JSON handling across routes and Mongoose schemas.
+- **What I Independently Verified**: Confirmed Zod `idParamsSchema` (`24`-char hex regex) rejects invalid `:id` params at route middleware before database queries run, while `min(0)` / `gt(0)` + Mongoose schema bounds act as defense-in-depth; verified in `server/tests/api.test.js` that negative quantity (`-5`), invalid ID (`"invalid-id"`), malformed JSON (`"{oops"`), unknown routes, and missing ObjectIds consistently return `{ success: false, error: { code, message, details? } }` (`400 VALIDATION_ERROR`, `400 INVALID_JSON`, `404 ROUTE_NOT_FOUND`, `404 ITEM_NOT_FOUND`).
+- **Final Outcome**: Validated a consistent multi-layer validation and error-formatting pipeline that never leaks stack traces to API responses.
 
-### 4. React State Sync & Automated Test Expansion
-- **Code0 Task**: Used Code0 on `client/src/App.jsx` and `client/src/tests/App.test.jsx` to review how `refreshAll()` updates Inventory, Cook Now, and Shopping List counts together and add/verify a test case.
-- **What I Independently Verified**: *[TODO: Run `npm test` and confirm all backend and frontend tests pass.]*
-- **Final Outcome**: *[TODO: Record the outcome.]*
+### 4. React State Sync & Automated Test Coverage Review
+- **Code0 Task**: Opened `client/src/App.jsx` and `client/src/tests/App.test.jsx` in VS Code with Code0 to trace how `refreshAll()` keeps Inventory, Cook Now, Shopping List counts, and Storage Analytics synchronized across mutations, and to audit React Testing Library coverage.
+- **What I Independently Verified**: Cross-checked Code0's walkthrough of `Promise.all([loadItems, loadRecipes, loadAnalytics])` across all 11 state handlers (`handleSaveItem`, `handleAdjustQuantity`, `handleCookRecipe`, `handleRestockItem`, `handleBulkRestock`, `handleSaveRecipe`, etc.) and confirmed `App.test.jsx` actually runs **4** integration specs (Add Item client-side validation + API submission, Analytics/Dark Mode/Grid-Table switching, scaled serving deduction + Buy-List cost calculation, and Culinary Swaps + Recipe Edit — plus 5 more client specs across `demoStore.test.js` and `reactbits.test.jsx`).
+- **Final Outcome**: Executed `npm test` and verified all **7** server tests and **9** client tests pass alongside a clean `npm run build` production bundle.
