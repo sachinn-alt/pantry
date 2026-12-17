@@ -52,9 +52,12 @@ body {
   margin: 0;
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(34, 197, 94, 0.08), transparent 36%),
+    radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.06), transparent 32%);
   color: var(--text-primary);
   line-height: 1.5;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 button,
@@ -71,10 +74,16 @@ textarea {
 }
 
 .topbar {
-  background: var(--bg-header);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(19, 42, 30, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: #f8faf8;
   padding: 0.9rem 1.5rem;
-  border-bottom: 1px solid #224432;
+  border-bottom: 1px solid rgba(52, 92, 69, 0.55);
+  box-shadow: 0 4px 20px rgba(10, 20, 15, 0.14);
 }
 
 .topbar-inner {
@@ -831,6 +840,167 @@ textarea {
 .empty-state p {
   margin: 0.35rem 0 0;
   font-size: 0.88rem;
+}
+
+/* React Bits Micro-Animations & Interactive Surfaces */
+.rb-click-spark-wrap {
+  position: relative;
+  min-height: 100vh;
+}
+
+.rb-click-spark-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 80;
+}
+
+.rb-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.rb-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    var(--spotlight-color, rgba(34, 197, 94, 0.16)),
+    transparent 65%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.rb-spotlight-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.rb-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.rb-blur-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.rb-blur-word {
+  display: inline-block;
+  animation: rbBlurResolve 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rb-animated-content {
+  animation: rbSlideFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rb-pulse-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 6px;
+  animation: rbPulseDot 2s ease-in-out infinite;
+}
+
+.btn {
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.btn:active:not(:disabled),
+.filter-pill:active,
+.nav-tab:active {
+  transform: scale(0.97);
+}
+
+.storage-bar-track > div {
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-card {
+  animation: rbModalSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.banner {
+  animation: rbSlideFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rbBlurResolve {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes rbSlideFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rbModalSpring {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rbPulseDot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-blur-word,
+  .rb-animated-content,
+  .rb-pulse-dot,
+  .modal-card,
+  .banner {
+    animation: none !important;
+  }
+
+  .rb-spotlight-card,
+  .btn,
+  .storage-bar-track > div {
+    transition: none !important;
+  }
+
+  .rb-spotlight-card:hover {
+    transform: none;
+  }
 }
 
 @media (max-width: 900px) {

@@ -10,6 +10,8 @@ import { PantryList } from './components/PantryList.jsx';
 import { RecipeFormModal } from './components/RecipeFormModal.jsx';
 import { ShoppingListView } from './components/ShoppingListView.jsx';
 import { SummaryBar } from './components/SummaryBar.jsx';
+import { BlurText } from './components/reactbits/BlurText.jsx';
+import { ClickSpark } from './components/reactbits/ClickSpark.jsx';
 import { formatApiError } from './utils/formatters.js';
 
 const DEFAULT_FILTERS = {
@@ -330,18 +332,19 @@ export function App() {
   const readyCount = recipes.filter((r) => r.canCookNow).length;
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <div className="brand-mark">
-              <Leaf size={20} />
+    <ClickSpark sparkColor={theme === 'dark' ? '#4ade80' : '#16a34a'}>
+      <div className="app-shell">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div className="brand">
+              <div className="brand-mark">
+                <Leaf size={20} />
+              </div>
+              <div>
+                <BlurText text="Pantry" as="h1" />
+                <p>Kitchen Inventory, Expiry Alerts &amp; Multi-Cuisine Meal Matcher</p>
+              </div>
             </div>
-            <div>
-              <h1>Pantry</h1>
-              <p>Kitchen Inventory, Expiry Alerts &amp; Multi-Cuisine Meal Matcher</p>
-            </div>
-          </div>
 
           <div className="topbar-actions">
             <nav className="nav-tabs" aria-label="Main sections">
@@ -381,6 +384,7 @@ export function App() {
             </button>
 
             <span className={`health-pill ${dbConnected ? 'ok' : 'error'}`}>
+              <span className="rb-pulse-dot" aria-hidden="true" />
               {IS_DEMO_MODE
                 ? 'Static Demo (Browser Storage)'
                 : `MongoDB: ${health?.database?.status ?? 'checking...'}${apiLatency ? ` (${apiLatency})` : ''}`}
@@ -508,7 +512,8 @@ export function App() {
         onClose={() => setRecipeModalOpen(false)}
         onCreate={handleCreateRecipe}
       />
-    </div>
+      </div>
+    </ClickSpark>
   );
 }
 

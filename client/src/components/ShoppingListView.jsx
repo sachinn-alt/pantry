@@ -7,6 +7,9 @@ import {
   formatLabel,
 } from '../constants/pantryOptions.js';
 import { formatApiError } from '../utils/formatters.js';
+import { AnimatedContent } from './reactbits/AnimatedContent.jsx';
+import { CountUp } from './reactbits/CountUp.jsx';
+import { SpotlightCard } from './reactbits/SpotlightCard.jsx';
 
 const CURRENCIES = ['₹', '$', '€', '£'];
 
@@ -248,15 +251,19 @@ export function ShoppingListView({
           ) : null}
 
           <div className="cost-summary-grid" aria-label="Estimated cost summary">
-            <div className="summary-card">
+            <SpotlightCard className="summary-card" spotlightColor="rgba(34, 197, 94, 0.18)">
               <div className="summary-label">Estimated Total Cost</div>
               <div className="summary-value ok">
-                {currency}
-                {estimatedTotal.toFixed(2)}
+                <CountUp to={estimatedTotal} decimals={2} prefix={currency} />
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="summary-card">
+            <SpotlightCard
+              className="summary-card"
+              spotlightColor={
+                hasBudget && budgetDelta < 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(34, 197, 94, 0.14)'
+              }
+            >
               <div className="summary-label">Budget Status</div>
               <div
                 className={`summary-value ${
@@ -270,9 +277,9 @@ export function ShoppingListView({
                   ? `${currency}${budgetDelta.toFixed(2)} under budget`
                   : `Over by ${currency}${Math.abs(budgetDelta).toFixed(2)}`}
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="summary-card">
+            <SpotlightCard className="summary-card" spotlightColor="rgba(14, 165, 233, 0.14)">
               <label htmlFor="budget-cap-input" className="summary-label" style={{ display: 'block' }}>
                 Target Budget &amp; Currency
               </label>
@@ -302,7 +309,7 @@ export function ShoppingListView({
                   onChange={(e) => handleBudgetChange(e.target.value)}
                 />
               </div>
-            </div>
+            </SpotlightCard>
           </div>
 
           <div className="generator-bar">
@@ -425,13 +432,14 @@ export function ShoppingListView({
           </div>
         ) : (
           <div className="shopping-list">
-            {shoppingItems.map((item) => {
+            {shoppingItems.map((item, idx) => {
               const buyQtyVal = getBuyQtyValue(item);
               const unitPriceVal = getUnitPriceValue(item);
               const lineTotal = computeLineTotal(item);
 
               return (
-                <div key={item._id} className="shopping-row">
+                <AnimatedContent key={item._id} index={idx}>
+                  <div className="shopping-row">
                   <div>
                     <strong>{item.name}</strong>
                     <div className="meta-row" style={{ marginTop: 2 }}>
@@ -521,7 +529,8 @@ export function ShoppingListView({
                       <Trash2 size={13} />
                     </button>
                   </div>
-                </div>
+                  </div>
+                </AnimatedContent>
               );
             })}
           </div>

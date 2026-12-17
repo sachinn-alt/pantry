@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Minus, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { formatLabel } from '../constants/pantryOptions.js';
 import { formatFreshnessBadge } from '../utils/formatters.js';
+import { AnimatedContent } from './reactbits/AnimatedContent.jsx';
+import { SpotlightCard } from './reactbits/SpotlightCard.jsx';
 
 export function PantryList({
   items,
@@ -172,12 +174,23 @@ export function PantryList({
 
   return (
     <section className="pantry-grid" aria-label="Pantry inventory">
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const badge = formatFreshnessBadge(item);
         const step = ['kg', 'l'].includes(item.unit.toLowerCase()) ? 0.5 : 1;
+        const spotlight =
+          item.freshness === 'expired'
+            ? 'rgba(239, 68, 68, 0.16)'
+            : item.freshness === 'expiring_soon'
+            ? 'rgba(245, 158, 11, 0.17)'
+            : 'rgba(34, 197, 94, 0.14)';
 
         return (
-          <article key={item._id} className={`item-card ${item.freshness}`}>
+          <AnimatedContent key={item._id} index={idx}>
+            <SpotlightCard
+              as="article"
+              className={`item-card ${item.freshness}`}
+              spotlightColor={spotlight}
+            >
             <div>
               <div className="card-top">
                 <h3 className="card-title">{item.name}</h3>
@@ -265,7 +278,8 @@ export function PantryList({
                 </div>
               </div>
             </div>
-          </article>
+            </SpotlightCard>
+          </AnimatedContent>
         );
       })}
     </section>

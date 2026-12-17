@@ -10,6 +10,8 @@ import {
   Utensils,
 } from 'lucide-react';
 import { CUISINE_STYLES } from '../constants/pantryOptions.js';
+import { AnimatedContent } from './reactbits/AnimatedContent.jsx';
+import { SpotlightCard } from './reactbits/SpotlightCard.jsx';
 
 function formatScaledQty(quantity, baseServings, targetServings) {
   const scaled = (quantity * targetServings) / (baseServings || 1);
@@ -180,14 +182,18 @@ export function MealMatcher({
         </div>
       ) : (
         <div className="recipes-grid">
-          {recipes.map((recipe) => {
+          {recipes.map((recipe, idx) => {
             const isBusy = busyId === recipe._id;
             const targetServings = servingsByRecipe[recipe._id] ?? recipe.servings;
             return (
-              <article
-                key={recipe._id}
-                className={`recipe-card ${recipe.canCookNow ? 'ready' : ''}`}
-              >
+              <AnimatedContent key={recipe._id} index={idx}>
+                <SpotlightCard
+                  as="article"
+                  className={`recipe-card ${recipe.canCookNow ? 'ready' : ''}`}
+                  spotlightColor={
+                    recipe.canCookNow ? 'rgba(34, 197, 94, 0.18)' : 'rgba(14, 165, 233, 0.12)'
+                  }
+                >
                 <div>
                   <div className="card-top">
                     <h3 className="card-title">{recipe.title}</h3>
@@ -329,7 +335,8 @@ export function MealMatcher({
                     </button>
                   )}
                 </div>
-              </article>
+                </SpotlightCard>
+              </AnimatedContent>
             );
           })}
         </div>

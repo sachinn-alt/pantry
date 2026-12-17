@@ -1,4 +1,5 @@
 import { formatLabel } from '../constants/pantryOptions.js';
+import { SpotlightCard } from './reactbits/SpotlightCard.jsx';
 
 export function AnalyticsPanel({ analytics }) {
   if (!analytics) return null;
@@ -8,7 +9,12 @@ export function AnalyticsPanel({ analytics }) {
   const topCooked = analytics.topCookedRecipes ?? [];
 
   return (
-    <section className="analytics-panel" aria-label="Kitchen storage analytics">
+    <SpotlightCard
+      as="section"
+      className="analytics-panel"
+      aria-label="Kitchen storage analytics"
+      spotlightColor="rgba(22, 163, 74, 0.12)"
+    >
       <div>
         <div className="summary-label">Storage Distribution (MongoDB $facet)</div>
         <div className="storage-bar-track" role="img" aria-label="Storage distribution bar">
@@ -52,6 +58,6 @@ export function AnalyticsPanel({ analytics }) {
           </div>
         )}
       </div>
-    </section>
+    </SpotlightCard>
   );
 }
