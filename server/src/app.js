@@ -15,7 +15,11 @@ export function createApp() {
   const app = express();
 
   app.use(requestTiming);
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   app.use(
     cors({
       origin: env.clientOrigin,
@@ -23,7 +27,8 @@ export function createApp() {
       exposedHeaders: ['X-Response-Time'],
     })
   );
-  app.use(express.json({ limit: '100kb' }));
+  app.use('/api/images', express.json({ limit: '3mb' }));
+  app.use(express.json({ limit: '200kb' }));
 
   if (env.nodeEnv !== 'test') {
     app.use(morgan('dev'));

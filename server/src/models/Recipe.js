@@ -100,6 +100,11 @@ const recipeSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
+    imageId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ImageAsset',
+      default: null,
+    },
   },
   {
     timestamps: true,

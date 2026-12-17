@@ -20,6 +20,15 @@ const nullableDateSchema = z
     return parsed;
   });
 
+const nullableObjectId = z
+  .union([objectIdSchema, z.literal(''), z.null()])
+  .optional()
+  .transform((val) => {
+    if (val === undefined) return undefined;
+    if (!val) return null;
+    return val;
+  });
+
 export const createItemSchema = z.object({
   name: z
     .string({ required_error: 'Item name is required' })
@@ -47,6 +56,7 @@ export const createItemSchema = z.object({
   onShoppingList: z.boolean().default(false),
   plannedBuyQty: z.coerce.number().min(0).max(100000).default(1),
   estimatedUnitPrice: z.coerce.number().min(0).max(1000000).default(0),
+  imageId: nullableObjectId,
   notes: z.string().trim().max(240, 'Notes must not exceed 240 characters').default(''),
 });
 
@@ -62,6 +72,7 @@ export const updateItemSchema = z
     onShoppingList: z.boolean().optional(),
     plannedBuyQty: z.coerce.number().min(0).max(100000).optional(),
     estimatedUnitPrice: z.coerce.number().min(0).max(1000000).optional(),
+    imageId: nullableObjectId,
     notes: z.string().trim().max(240).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

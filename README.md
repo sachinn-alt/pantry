@@ -42,7 +42,7 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
 
 | Layer | Technologies |
 | --- | --- |
-| **Database** | MongoDB, Mongoose ODM (`PantryItem` & `Recipe` schemas, pre-validate normalization hooks, indexes) |
+| **Database** | MongoDB, Mongoose ODM (`PantryItem`, `Recipe`, and binary `ImageAsset` schemas, pre-validate normalization hooks, indexes) |
 | **Backend** | Node.js, Express.js, Zod, Helmet, CORS, Morgan, dotenv |
 | **Frontend** | React.js (v18), Vite, Lucide React, React Bits-inspired micro-animations (`SpotlightCard`, `CountUp`, `BlurText`, `ClickSpark`, `AnimatedContent`), modular CSS variables |
 | **Testing** | Vitest, Supertest (API + live MongoDB integration), React Testing Library + jsdom |
@@ -201,6 +201,8 @@ A static frontend demo (using seeded `localStorage` data via `VITE_DEMO_MODE=tru
 | Method & Path | Purpose |
 | --- | --- |
 | `GET /api/health` | Check Express uptime and MongoDB connection state |
+| `POST /api/images` | Upload and store a PNG/JPG/WebP image binary in MongoDB (`ImageAsset`) |
+| `GET /api/images/:id` | Stream a stored image binary directly from MongoDB with cache headers |
 | `GET /api/items` | List items (`q`, `category`, `storage`, `freshness`, `shoppingOnly`) + summary counts |
 | `GET /api/items/analytics` | Storage/category distribution via MongoDB `$facet` + top cooked dishes |
 | `POST /api/items/generate-shopping-list` | Generate buy list from low/expired stock or missing cuisine ingredients |

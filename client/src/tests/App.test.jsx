@@ -19,6 +19,7 @@ const MOCK_ITEMS = [
     daysRemaining: 1,
     isLowStock: false,
     onShoppingList: false,
+    imageUrl: '/images/cat-meat.webp',
     notes: 'Boneless skinless',
   },
   {
@@ -35,6 +36,7 @@ const MOCK_ITEMS = [
     daysRemaining: null,
     isLowStock: true,
     onShoppingList: true,
+    imageUrl: '/images/cat-condiments.webp',
     notes: 'Needed for Thai curry',
   },
 ];
@@ -47,6 +49,7 @@ const MOCK_RECIPES = [
     prepMinutes: 25,
     servings: 2,
     timesCooked: 0,
+    imageUrl: '/images/cuisine-asian.webp',
     matchPercent: 50,
     canCookNow: false,
     matchedIngredients: [
@@ -112,6 +115,7 @@ describe('Pantry React UI Workflows', () => {
     expect(await screen.findByText('MongoDB: connected')).toBeInTheDocument();
     expect(await screen.findByText(/Storage Distribution \(MongoDB \$facet\)/i)).toBeInTheDocument();
     expect(await screen.findByText('Chicken Thighs')).toBeInTheDocument();
+    expect(screen.getByAltText('Chicken Thighs')).toHaveAttribute('src', '/images/cat-meat.webp');
 
     await user.click(screen.getByRole('button', { name: /Switch to dark theme/i }));
     expect(document.documentElement.dataset.theme).toBe('dark');

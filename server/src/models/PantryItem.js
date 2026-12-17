@@ -86,6 +86,11 @@ const pantryItemSchema = new mongoose.Schema(
       min: [0, 'Estimated unit price cannot be negative'],
       default: 0,
     },
+    imageId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ImageAsset',
+      default: null,
+    },
     notes: {
       type: String,
       trim: true,

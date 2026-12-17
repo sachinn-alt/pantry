@@ -1,6 +1,10 @@
-import { buildDemoSeedState } from './demoSeed.js';
+import {
+  buildDemoSeedState,
+  resolveDemoCategoryImage,
+  resolveDemoCuisineImage,
+} from './demoSeed.js';
 
-const STORAGE_KEY = 'pantry-demo-v2';
+const STORAGE_KEY = 'pantry-demo-v3';
 const MS_PER_DAY = 86_400_000;
 
 const SINGULAR_EXCEPTIONS = new Set([
@@ -221,9 +225,19 @@ export const demoApi = {
       });
     return { items, summary };
   },
+  async uploadImage({ filename, contentType, dataBase64 }) {
+    const state = readState();
+    const id = `demo-img-${Date.now()}`;
+    state.images = state.images || {};
+    state.images[id] = dataBase64;
+    writeState(state);
+    return { _id: id, filename, contentType, imageUrl: dataBase64 };
+  },
   async createItem(body) {
     const state = readState();
-    const created = { ...body, _id: `demo-i-${Date.now()}` };
+    const imageUrl =
+      (body.imageId && state.images?.[body.imageId]) || resolveDemoCategoryImage(body.category);
+    const created = { ...body, imageUrl, _id: `demo-i-${Date.now()}` };
     state.items.push(created);
     writeState(state);
     return { ...created, ...computeFreshness(created) };
@@ -232,7 +246,9 @@ export const demoApi = {
     const state = readState();
     const idx = state.items.findIndex((i) => i._id === id);
     if (idx === -1) throw new Error('Item not found');
-    state.items[idx] = { ...state.items[idx], ...body };
+    const nextImageUrl =
+      (body.imageId && state.images?.[body.imageId]) || state.items[idx].imageUrl;
+    state.items[idx] = { ...state.items[idx], ...body, imageUrl: nextImageUrl };
     writeState(state);
     return { ...state.items[idx], ...computeFreshness(state.items[idx]) };
   },
@@ -292,6 +308,7 @@ export const demoApi = {
               minQuantity: 1,
               plannedBuyQty: ing.quantity,
               estimatedUnitPrice: 0,
+              imageUrl: resolveDemoCategoryImage('other'),
               expiryDate: null,
               onShoppingList: true,
               notes: `Generated for ${cuisine || 'multi-cuisine'} recipes`,
@@ -347,7 +364,9 @@ export const demoApi = {
   },
   async createRecipe(body) {
     const state = readState();
-    const created = { ...body, _id: `demo-r-${Date.now()}`, timesCooked: 0 };
+    const imageUrl =
+      (body.imageId && state.images?.[body.imageId]) || resolveDemoCuisineImage(body.cuisine);
+    const created = { ...body, imageUrl, _id: `demo-r-${Date.now()}`, timesCooked: 0 };
     state.recipes.push(created);
     writeState(state);
     return scoreRecipe(created, getUsableItems(state.items));

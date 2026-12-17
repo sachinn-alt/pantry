@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { CUISINE_STYLES } from '../constants/pantryOptions.js';
 import { formatApiError } from '../utils/formatters.js';
+import { ImageUploadField } from './ImageUploadField.jsx';
 
 const INITIAL_RECIPE = {
   title: '',
@@ -10,6 +11,8 @@ const INITIAL_RECIPE = {
   servings: '2',
   ingredientsText: '',
   instructionsText: '',
+  imageId: null,
+  previewUrl: '',
 };
 
 /**
@@ -75,6 +78,7 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
         servings: Number.parseInt(form.servings, 10) || 2,
         ingredients,
         instructions,
+        ...(form.imageId ? { imageId: form.imageId } : {}),
       });
       setForm(INITIAL_RECIPE);
       onClose();
@@ -172,6 +176,16 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
                 onChange={(e) => setForm({ ...form, instructionsText: e.target.value })}
               />
             </div>
+
+            <ImageUploadField
+              id="recipe-image-upload"
+              label="Dish Image (stored in MongoDB)"
+              previewUrl={form.previewUrl}
+              onUploaded={({ imageId, previewUrl }) =>
+                setForm((prev) => ({ ...prev, imageId, previewUrl }))
+              }
+              onError={setErrorMsg}
+            />
           </div>
 
           <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>

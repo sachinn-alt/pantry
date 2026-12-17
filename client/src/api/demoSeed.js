@@ -5,8 +5,48 @@ function daysFromNowIso(offsetDays) {
   return date.toISOString();
 }
 
+const CATEGORY_FILES = {
+  meat: 'cat-meat.webp',
+  seafood: 'cat-seafood.webp',
+  spices: 'cat-spices.webp',
+  herbs: 'cat-herbs.webp',
+  produce: 'cat-produce.webp',
+  dairy: 'cat-dairy.webp',
+  grains: 'cat-grains.webp',
+  condiments: 'cat-condiments.webp',
+  protein: 'cat-meat.webp',
+  beverages: 'cat-dairy.webp',
+  snacks: 'cat-grains.webp',
+  other: 'cat-condiments.webp',
+};
+
+const CUISINE_FILES = {
+  Indian: 'cuisine-indian.webp',
+  Italian: 'cuisine-italian.webp',
+  Mexican: 'cuisine-mexican.webp',
+  'East Asian': 'cuisine-asian.webp',
+  Thai: 'cuisine-asian.webp',
+  Mediterranean: 'cuisine-mediterranean.webp',
+  'Middle Eastern': 'cuisine-mediterranean.webp',
+  French: 'cuisine-italian.webp',
+  American: 'cuisine-mexican.webp',
+  Fusion: 'cuisine-asian.webp',
+};
+
+export function resolveDemoCategoryImage(category) {
+  const base = import.meta.env.BASE_URL || '/';
+  const file = CATEGORY_FILES[category] || 'cat-produce.webp';
+  return `${base}images/${file}`;
+}
+
+export function resolveDemoCuisineImage(cuisine) {
+  const base = import.meta.env.BASE_URL || '/';
+  const file = CUISINE_FILES[cuisine] || 'cuisine-indian.webp';
+  return `${base}images/${file}`;
+}
+
 export function buildDemoSeedState() {
-  const items = [
+  const rawItems = [
     { _id: 'demo-i1', name: 'Chicken Thighs', category: 'meat', storage: 'fridge', quantity: 650, unit: 'g', minQuantity: 250, plannedBuyQty: 500, estimatedUnitPrice: 0.45, expiryDate: daysFromNowIso(2), onShoppingList: false, notes: 'Boneless skinless — use soon' },
     { _id: 'demo-i2', name: 'Minced Lamb', category: 'meat', storage: 'freezer', quantity: 500, unit: 'g', minQuantity: 200, plannedBuyQty: 500, estimatedUnitPrice: 0.85, expiryDate: daysFromNowIso(30), onShoppingList: false, notes: 'Great for kebabs or keema' },
     { _id: 'demo-i3', name: 'Shrimp', category: 'seafood', storage: 'freezer', quantity: 400, unit: 'g', minQuantity: 150, plannedBuyQty: 400, estimatedUnitPrice: 0.75, expiryDate: daysFromNowIso(25), onShoppingList: false, notes: 'Peeled & deveined' },
@@ -39,7 +79,12 @@ export function buildDemoSeedState() {
     { _id: 'demo-i30', name: 'Yogurt', category: 'dairy', storage: 'fridge', quantity: 1, unit: 'cup', minQuantity: 1, plannedBuyQty: 2, estimatedUnitPrice: 35, expiryDate: daysFromNowIso(-1), onShoppingList: false, notes: 'Expired — discard before cooking' },
   ];
 
-  const recipes = [
+  const items = rawItems.map((item) => ({
+    ...item,
+    imageUrl: resolveDemoCategoryImage(item.category),
+  }));
+
+  const rawRecipes = [
     {
       _id: 'demo-r1',
       title: 'Spiced Chicken Curry with Curry Leaves',
@@ -246,5 +291,10 @@ export function buildDemoSeedState() {
     },
   ];
 
-  return { items, recipes };
+  const recipes = rawRecipes.map((recipe) => ({
+    ...recipe,
+    imageUrl: resolveDemoCuisineImage(recipe.cuisine),
+  }));
+
+  return { items, recipes, images: {} };
 }

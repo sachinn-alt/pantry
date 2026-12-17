@@ -10,7 +10,15 @@ describe('Static Demo Store (GitHub Pages Mode)', () => {
   it('seeds multi-cuisine items/recipes and scales deductions on cook', async () => {
     const initial = await demoApi.listItems();
     expect(initial.items).toHaveLength(30);
+    expect(initial.items.every((item) => Boolean(item.imageUrl))).toBe(true);
     expect(initial.summary.categoryBreakdown.spices).toBe(8);
+
+    const uploaded = await demoApi.uploadImage({
+      filename: 'herb.png',
+      contentType: 'image/png',
+      dataBase64: 'data:image/png;base64,AAAA',
+    });
+    expect(uploaded.imageUrl).toBe('data:image/png;base64,AAAA');
 
     const indian = await demoApi.listRecipes({ cuisine: 'Indian' });
     expect(indian).toHaveLength(1);

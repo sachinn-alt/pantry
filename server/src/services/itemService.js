@@ -7,6 +7,11 @@ import {
   normalizeIngredientName,
 } from '../utils/pantryHelpers.js';
 import { escapeRegex } from '../validators/common.js';
+import {
+  ensureImageExists,
+  findImageIdByKey,
+  resolveCategoryImageKey,
+} from './imageService.js';
 
 const FRESHNESS_ORDER = {
   expired: 0,
@@ -20,6 +25,7 @@ function enrichItem(doc, now = new Date()) {
   const status = computeFreshnessStatus(doc, now);
   return {
     ...doc,
+    imageUrl: doc.imageId ? `/api/images/${doc.imageId}` : null,
     ...status,
   };
 }
@@ -105,9 +111,22 @@ export async function getItemById(id) {
 
 /**
  * Creates a pantry item (or shopping list entry when quantity is 0 and onShoppingList is true).
+ * Links a custom uploaded image or falls back to the seeded category image in MongoDB.
  */
 export async function createItem(payload) {
-  const created = await PantryItem.create(payload);
+  let imageId = payload.imageId ?? null;
+  if (imageId) {
+    await ensureImageExists(imageId);
+  } else {
+    imageId =
+      (await findImageIdByKey(resolveCategoryImageKey(payload.category))) ??
+      (await findImageIdByKey('cat-produce'));
+  }
+
+  const created = await PantryItem.create({
+    ...payload,
+    imageId,
+  });
   return enrichItem(created.toObject());
 }
 
@@ -118,6 +137,10 @@ export async function updateItem(id, payload) {
   const item = await PantryItem.findById(id);
   if (!item) {
     throw new AppError('Pantry item not found', 404, 'ITEM_NOT_FOUND');
+  }
+
+  if (payload.imageId) {
+    await ensureImageExists(payload.imageId);
   }
 
   Object.assign(item, payload);
@@ -294,6 +317,8 @@ export async function generateShoppingList({ mode = 'low_and_expired', cuisine }
           }
           await targetDoc.save();
         } else {
+          const fallbackImgId =
+            (await findImageIdByKey('cat-other')) ?? (await findImageIdByKey('cat-produce'));
           targetDoc = await PantryItem.create({
             name: ing.name,
             normalizedName: key,
@@ -305,6 +330,7 @@ export async function generateShoppingList({ mode = 'low_and_expired', cuisine }
             onShoppingList: true,
             plannedBuyQty: ing.quantity,
             estimatedUnitPrice: 0,
+            imageId: fallbackImgId,
             notes: `Generated for ${cuisine || 'multi-cuisine'} recipes`,
           });
           pantryDocs.push(targetDoc);

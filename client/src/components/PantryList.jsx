@@ -97,12 +97,24 @@ export function PantryList({
                 return (
                   <tr key={item._id}>
                     <td>
-                      <strong>{item.name}</strong>
-                      {item.notes ? (
-                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                          {item.notes}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="thumb-sm"
+                            loading="lazy"
+                          />
+                        ) : null}
+                        <div>
+                          <strong>{item.name}</strong>
+                          {item.notes ? (
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                              {item.notes}
+                            </div>
+                          ) : null}
                         </div>
-                      ) : null}
+                      </div>
                     </td>
                     <td>
                       <span className="tag">{formatLabel(item.category)}</span>
@@ -192,9 +204,20 @@ export function PantryList({
               spotlightColor={spotlight}
             >
             <div>
+              {item.imageUrl ? (
+                <div className="card-media">
+                  <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                  <span className={`badge tone-${badge.tone} media-overlay-badge`}>
+                    {badge.label}
+                  </span>
+                </div>
+              ) : null}
+
               <div className="card-top">
                 <h3 className="card-title">{item.name}</h3>
-                <span className={`badge tone-${badge.tone}`}>{badge.label}</span>
+                {!item.imageUrl ? (
+                  <span className={`badge tone-${badge.tone}`}>{badge.label}</span>
+                ) : null}
               </div>
 
               <div className="meta-row">

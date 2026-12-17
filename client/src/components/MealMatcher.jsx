@@ -195,13 +195,28 @@ export function MealMatcher({
                   }
                 >
                 <div>
+                  {recipe.imageUrl ? (
+                    <div className="recipe-media">
+                      <img src={recipe.imageUrl} alt={recipe.title} loading="lazy" />
+                      <span
+                        className={`badge ${
+                          recipe.canCookNow ? 'tone-ok' : 'tone-neutral'
+                        } media-overlay-badge`}
+                      >
+                        {recipe.matchPercent}% match
+                      </span>
+                    </div>
+                  ) : null}
+
                   <div className="card-top">
                     <h3 className="card-title">{recipe.title}</h3>
-                    <span
-                      className={`badge ${recipe.canCookNow ? 'tone-ok' : 'tone-neutral'}`}
-                    >
-                      {recipe.matchPercent}% match
-                    </span>
+                    {!recipe.imageUrl ? (
+                      <span
+                        className={`badge ${recipe.canCookNow ? 'tone-ok' : 'tone-neutral'}`}
+                      >
+                        {recipe.matchPercent}% match
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="meta-row">

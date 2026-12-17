@@ -60,3 +60,37 @@ export function formatApiError(error) {
   }
   return error.message || 'Unexpected error occurred.';
 }
+
+const SUPPORTED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Validates and converts a browser File selection into an API-ready base64 payload.
+ */
+export function readImageFilePayload(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('No image file selected.'));
+      return;
+    }
+    if (!SUPPORTED_IMAGE_TYPES.has(file.type)) {
+      reject(new Error('Please select a PNG, JPG, or WebP image file.'));
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      reject(new Error('Image file must be 2 MB or smaller.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve({
+        filename: file.name,
+        contentType: file.type,
+        dataBase64: String(reader.result || ''),
+      });
+    };
+    reader.onerror = () => reject(new Error('Failed to read selected image file.'));
+    reader.readAsDataURL(file);
+  });
+}

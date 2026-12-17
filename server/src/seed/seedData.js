@@ -1,7 +1,13 @@
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
 import { env } from '../config/env.js';
+import { ImageAsset } from '../models/ImageAsset.js';
 import { PantryItem } from '../models/PantryItem.js';
 import { Recipe } from '../models/Recipe.js';
+import {
+  resolveCategoryImageKey,
+  resolveCuisineImageKey,
+} from '../services/imageService.js';
+import { seedDefaultImages } from './seedImages.js';
 
 function daysFromNow(offsetDays) {
   const date = new Date();
@@ -17,8 +23,12 @@ async function runSeed() {
 
   try {
     if (shouldReset) {
-      await Promise.all([PantryItem.deleteMany({}), Recipe.deleteMany({})]);
-      console.log('Cleared existing pantry items and recipes.');
+      await Promise.all([
+        PantryItem.deleteMany({}),
+        Recipe.deleteMany({}),
+        ImageAsset.deleteMany({}),
+      ]);
+      console.log('Cleared existing pantry items, recipes, and images.');
     } else {
       const [itemCount, recipeCount] = await Promise.all([
         PantryItem.countDocuments(),
@@ -31,6 +41,8 @@ async function runSeed() {
         return;
       }
     }
+
+    const imageMap = await seedDefaultImages();
 
     const items = [
       // Meats & Seafood
@@ -513,10 +525,21 @@ async function runSeed() {
       },
     ];
 
-    await PantryItem.create(items);
-    await Recipe.create(recipes);
+    const itemsWithImages = items.map((item) => ({
+      ...item,
+      imageId: imageMap.get(resolveCategoryImageKey(item.category)) ?? null,
+    }));
+    const recipesWithImages = recipes.map((recipe) => ({
+      ...recipe,
+      imageId: imageMap.get(resolveCuisineImageKey(recipe.cuisine)) ?? null,
+    }));
 
-    console.log(`Seeded ${items.length} pantry items and ${recipes.length} multi-cuisine recipes.`);
+    await PantryItem.create(itemsWithImages);
+    await Recipe.create(recipesWithImages);
+
+    console.log(
+      `Seeded ${imageMap.size} images, ${items.length} pantry items, and ${recipes.length} multi-cuisine recipes into MongoDB.`
+    );
   } finally {
     await disconnectDatabase();
   }

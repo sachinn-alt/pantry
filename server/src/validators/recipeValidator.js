@@ -1,5 +1,15 @@
 import { z } from 'zod';
 import { CUISINE_STYLES } from '../models/Recipe.js';
+import { objectIdSchema } from './common.js';
+
+const nullableObjectId = z
+  .union([objectIdSchema, z.literal(''), z.null()])
+  .optional()
+  .transform((val) => {
+    if (val === undefined) return undefined;
+    if (!val) return null;
+    return val;
+  });
 
 const ingredientInputSchema = z.object({
   name: z
@@ -42,6 +52,7 @@ export const createRecipeSchema = z.object({
     )
     .min(1, 'Include at least 1 instruction step')
     .max(15, 'Maximum 15 instruction steps allowed'),
+  imageId: nullableObjectId,
 });
 
 export const listRecipesQuerySchema = z.object({

@@ -6,6 +6,7 @@ import {
   STORAGE_LOCATIONS,
 } from '../constants/pantryOptions.js';
 import { formatApiError, toDateInputValue } from '../utils/formatters.js';
+import { ImageUploadField } from './ImageUploadField.jsx';
 
 const EMPTY_FORM = {
   name: '',
@@ -19,6 +20,8 @@ const EMPTY_FORM = {
   expiryDate: '',
   onShoppingList: false,
   notes: '',
+  imageId: null,
+  previewUrl: '',
 };
 
 export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
@@ -42,6 +45,8 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
         expiryDate: toDateInputValue(initialItem.expiryDate),
         onShoppingList: Boolean(initialItem.onShoppingList),
         notes: initialItem.notes || '',
+        imageId: initialItem.imageId || null,
+        previewUrl: initialItem.imageUrl || '',
       });
     } else {
       setForm(EMPTY_FORM);
@@ -91,6 +96,7 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
           expiryDate: form.expiryDate || null,
           onShoppingList: form.onShoppingList,
           notes: form.notes.trim(),
+          ...(form.imageId ? { imageId: form.imageId } : {}),
         },
         initialItem?._id ?? null
       );
@@ -257,6 +263,16 @@ export function ItemFormModal({ isOpen, initialItem, onClose, onSave }) {
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </div>
+
+            <ImageUploadField
+              id="item-image-upload"
+              label="Item Image (stored in MongoDB)"
+              previewUrl={form.previewUrl}
+              onUploaded={({ imageId, previewUrl }) =>
+                setForm((prev) => ({ ...prev, imageId, previewUrl }))
+              }
+              onError={setErrorMsg}
+            />
 
             <div className="field field-full">
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>

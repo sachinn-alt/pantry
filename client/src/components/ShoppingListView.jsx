@@ -440,15 +440,25 @@ export function ShoppingListView({
               return (
                 <AnimatedContent key={item._id} index={idx}>
                   <div className="shopping-row">
-                  <div>
-                    <strong>{item.name}</strong>
-                    <div className="meta-row" style={{ marginTop: 2 }}>
-                      <span className="tag">{formatLabel(item.category)}</span>
-                      <span className="tag">{formatLabel(item.storage)}</span>
-                      <span>
-                        In stock: {item.quantity} {item.unit}
-                      </span>
-                      {item.notes ? <span>• {item.notes}</span> : null}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="thumb-sm"
+                        loading="lazy"
+                      />
+                    ) : null}
+                    <div>
+                      <strong>{item.name}</strong>
+                      <div className="meta-row" style={{ marginTop: 2 }}>
+                        <span className="tag">{formatLabel(item.category)}</span>
+                        <span className="tag">{formatLabel(item.storage)}</span>
+                        <span>
+                          In stock: {item.quantity} {item.unit}
+                        </span>
+                        {item.notes ? <span>• {item.notes}</span> : null}
+                      </div>
                     </div>
                   </div>
 

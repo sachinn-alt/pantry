@@ -7,6 +7,11 @@ import {
   normalizeIngredientName,
 } from '../utils/pantryHelpers.js';
 import { escapeRegex } from '../validators/common.js';
+import {
+  ensureImageExists,
+  findImageIdByKey,
+  resolveCuisineImageKey,
+} from './imageService.js';
 
 // Base conversions inside mass (grams) and volume (milliliters) for accurate stock deduction.
 const MASS_IN_GRAMS = { g: 1, gram: 1, grams: 1, kg: 1000 };
@@ -102,6 +107,7 @@ function scoreRecipe(recipe, usableItems) {
 
   return {
     ...recipe,
+    imageUrl: recipe.imageId ? `/api/images/${recipe.imageId}` : null,
     matchPercent,
     canCookNow,
     urgencyScore,
@@ -152,7 +158,19 @@ export async function listRecipes({ q, cuisine, readyOnly } = {}) {
  * Creates a new custom recipe and returns it scored against current pantry stock.
  */
 export async function createRecipe(payload) {
-  const created = await Recipe.create(payload);
+  let imageId = payload.imageId ?? null;
+  if (imageId) {
+    await ensureImageExists(imageId);
+  } else {
+    imageId =
+      (await findImageIdByKey(resolveCuisineImageKey(payload.cuisine))) ??
+      (await findImageIdByKey('cuisine-indian'));
+  }
+
+  const created = await Recipe.create({
+    ...payload,
+    imageId,
+  });
   const pantryDocs = await PantryItem.find({}).lean();
   const usableItems = getUsablePantryItems(pantryDocs);
   return scoreRecipe(created.toObject(), usableItems);
@@ -282,6 +300,8 @@ export async function addMissingIngredientsToShoppingList(id) {
       }
       addedOrFlagged.push(existingDoc.name);
     } else {
+      const fallbackImgId =
+        (await findImageIdByKey('cat-other')) ?? (await findImageIdByKey('cat-produce'));
       const created = await PantryItem.create({
         name: missing.name,
         normalizedName: key,
@@ -291,6 +311,7 @@ export async function addMissingIngredientsToShoppingList(id) {
         unit: missing.unit || 'pcs',
         minQuantity: 1,
         onShoppingList: true,
+        imageId: fallbackImgId,
         notes: `Needed for ${recipe.title}`,
       });
       allPantryDocs.push(created);

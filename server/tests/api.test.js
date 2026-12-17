@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
+import { ImageAsset } from '../src/models/ImageAsset.js';
 import { PantryItem } from '../src/models/PantryItem.js';
 import { Recipe } from '../src/models/Recipe.js';
 import { ingredientsMatch, normalizeIngredientName } from '../src/utils/pantryHelpers.js';
@@ -22,11 +23,11 @@ describe('Pantry API & MongoDB Integration', () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([PantryItem.deleteMany({}), Recipe.deleteMany({})]);
+    await Promise.all([PantryItem.deleteMany({}), Recipe.deleteMany({}), ImageAsset.deleteMany({})]);
   });
 
   afterAll(async () => {
-    await Promise.all([PantryItem.deleteMany({}), Recipe.deleteMany({})]);
+    await Promise.all([PantryItem.deleteMany({}), Recipe.deleteMany({}), ImageAsset.deleteMany({})]);
     await disconnectDatabase();
   });
 
@@ -239,5 +240,47 @@ describe('Pantry API & MongoDB Integration', () => {
     const notFound = await request(app).get('/api/unknown');
     expect(notFound.status).toBe(404);
     expect(notFound.body.error.code).toBe('ROUTE_NOT_FOUND');
+  });
+
+  it('stores uploaded binary images in MongoDB and serves them via /api/images/:id', async () => {
+    // Minimal 1x1 transparent PNG bytes
+    const pngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+    const badMime = await request(app).post('/api/images').send({
+      filename: 'test.gif',
+      contentType: 'image/gif',
+      dataBase64: pngBase64,
+    });
+    expect(badMime.status).toBe(400);
+
+    const uploadRes = await request(app)
+      .post('/api/images')
+      .send({
+        filename: 'saffron.png',
+        contentType: 'image/png',
+        dataBase64: `data:image/png;base64,${pngBase64}`,
+      });
+    expect(uploadRes.status).toBe(201);
+    const imageId = uploadRes.body.data._id;
+    expect(uploadRes.body.data.imageUrl).toBe(`/api/images/${imageId}`);
+
+    const itemRes = await request(app).post('/api/items').send({
+      name: 'Kashmiri Saffron',
+      category: 'spices',
+      storage: 'pantry',
+      quantity: 5,
+      unit: 'g',
+      imageId,
+    });
+    expect(itemRes.status).toBe(201);
+    expect(itemRes.body.data.imageUrl).toBe(`/api/images/${imageId}`);
+
+    const binaryRes = await request(app).get(`/api/images/${imageId}`);
+    expect(binaryRes.status).toBe(200);
+    expect(binaryRes.headers['content-type']).toMatch(/image\/png/);
+    expect(binaryRes.headers['cache-control']).toContain('max-age=86400');
+    expect(Buffer.isBuffer(binaryRes.body)).toBe(true);
+    expect(binaryRes.body.length).toBeGreaterThan(20);
   });
 });

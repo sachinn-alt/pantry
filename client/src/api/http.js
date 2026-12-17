@@ -75,6 +75,7 @@ async function apiRequest(path, options = {}) {
 const liveApi = {
   getHealth: () => apiRequest('/health'),
   getAnalytics: (signal) => apiRequest('/items/analytics', { signal }),
+  uploadImage: (payload) => apiRequest('/images', { method: 'POST', body: payload }),
   listItems: (params, signal) => apiRequest('/items', { params, signal }),
   createItem: (body) => apiRequest('/items', { method: 'POST', body }),
   updateItem: (id, body) => apiRequest(`/items/${id}`, { method: 'PATCH', body }),
