@@ -167,11 +167,15 @@ npm test
 - `npm run test:server` — Runs Vitest + Supertest integration tests against `MONGODB_TEST_URI` (`pantry_test`), testing ingredient normalization, Zod validation, freshness classification, urgency sorting, meal scoring (excluding expired stock), metric/kitchen unit conversion (`kg → g`) during `cookRecipe`, and adding missing ingredients to the shopping list.
 - `npm run test:client` — Runs Vitest + React Testing Library UI tests covering Inventory rendering, Add Item validation/submission, Cook Now meal matching actions, and Shopping List restocking.
 
-### Production Frontend Build
+### Production Frontend Build & GitHub Pages Static Demo
 
 ```bash
 npm run build
 ```
+
+A static frontend demo (using seeded `localStorage` data via `VITE_DEMO_MODE=true` so reviewers can explore the UI directly in the browser without running a backend) is deployed via `.github/workflows/deploy-pages.yml`:
+
+- **Live GitHub Pages Demo**: `https://sachinn-alt.github.io/pantry/` *(browser-local static demo; run `npm run dev` locally for live Express + MongoDB persistence)*
 
 ---
 

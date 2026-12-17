@@ -1,4 +1,7 @@
+import { demoApi } from './demoStore.js';
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 /**
  * Structured client error matching the Pantry API error payload.
@@ -69,7 +72,7 @@ async function apiRequest(path, options = {}) {
   return payload.data;
 }
 
-export const api = {
+const liveApi = {
   getHealth: () => apiRequest('/health'),
   getAnalytics: (signal) => apiRequest('/items/analytics', { signal }),
   listItems: (params, signal) => apiRequest('/items', { params, signal }),
@@ -87,3 +90,5 @@ export const api = {
     }),
   shopMissingIngredients: (id) => apiRequest(`/recipes/${id}/shop-missing`, { method: 'POST' }),
 };
+
+export const api = IS_DEMO_MODE ? demoApi : liveApi;

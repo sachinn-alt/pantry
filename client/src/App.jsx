@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Leaf, Moon, Plus, ShoppingCart, Sun, UtensilsCrossed } from 'lucide-react';
-import { api, getLastResponseTime } from './api/http.js';
+import { Leaf, Moon, Plus, RotateCcw, ShoppingCart, Sun, UtensilsCrossed } from 'lucide-react';
+import { resetDemoState } from './api/demoStore.js';
+import { IS_DEMO_MODE, api, getLastResponseTime } from './api/http.js';
 import { AnalyticsPanel } from './components/AnalyticsPanel.jsx';
 import { ItemFilters } from './components/ItemFilters.jsx';
 import { ItemFormModal } from './components/ItemFormModal.jsx';
@@ -287,7 +288,14 @@ export function App() {
     }
   }
 
-  const dbConnected = health?.database?.status === 'connected';
+  async function handleResetDemo() {
+    resetDemoState();
+    setLastCookReceipt(null);
+    setBanner({ type: 'success', text: 'Demo kitchen data reset to fresh sample items.' });
+    await refreshAll();
+  }
+
+  const dbConnected = health?.database?.status === 'connected' || IS_DEMO_MODE;
   const readyCount = recipes.filter((r) => r.canCookNow).length;
 
   return (
@@ -342,8 +350,9 @@ export function App() {
             </button>
 
             <span className={`health-pill ${dbConnected ? 'ok' : 'error'}`}>
-              MongoDB: {health?.database?.status ?? 'checking...'}
-              {apiLatency ? ` (${apiLatency})` : ''}
+              {IS_DEMO_MODE
+                ? 'Static Demo (Browser Storage)'
+                : `MongoDB: ${health?.database?.status ?? 'checking...'}${apiLatency ? ` (${apiLatency})` : ''}`}
             </span>
 
             <button
@@ -362,6 +371,19 @@ export function App() {
       </header>
 
       <main className="main-content">
+        {IS_DEMO_MODE ? (
+          <div className="banner banner-success" role="note">
+            <span>
+              <strong>GitHub Pages Static Demo:</strong> Changes persist in your browser&apos;s{' '}
+              <code>localStorage</code>. Run locally with <code>npm run dev</code> for the live
+              Express + MongoDB backend.
+            </span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleResetDemo}>
+              <RotateCcw size={13} />
+              Reset Demo
+            </button>
+          </div>
+        ) : null}
         <SummaryBar summary={summary} />
         <AnalyticsPanel analytics={analytics} />
 
