@@ -1,6 +1,19 @@
 import mongoose from 'mongoose';
 import { normalizeIngredientName } from '../utils/pantryHelpers.js';
 
+export const CUISINE_STYLES = [
+  'Indian',
+  'Italian',
+  'Mexican',
+  'East Asian',
+  'Thai',
+  'Mediterranean',
+  'Middle Eastern',
+  'American',
+  'French',
+  'Fusion',
+];
+
 const ingredientSchema = new mongoose.Schema(
   {
     name: {
@@ -42,9 +55,12 @@ const recipeSchema = new mongoose.Schema(
     },
     cuisine: {
       type: String,
-      trim: true,
-      default: 'Home Style',
-      maxlength: [40, 'Cuisine must not exceed 40 characters'],
+      enum: {
+        values: CUISINE_STYLES,
+        message: 'Cuisine "{VALUE}" is not supported',
+      },
+      required: [true, 'Cuisine style is required'],
+      default: 'Fusion',
     },
     prepMinutes: {
       type: Number,
@@ -101,6 +117,6 @@ recipeSchema.pre('validate', function syncIngredientKeys(next) {
   next();
 });
 
-recipeSchema.index({ title: 1 });
+recipeSchema.index({ cuisine: 1, title: 1 });
 
 export const Recipe = mongoose.model('Recipe', recipeSchema);

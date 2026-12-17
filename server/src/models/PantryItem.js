@@ -2,11 +2,15 @@ import mongoose from 'mongoose';
 import { normalizeIngredientName } from '../utils/pantryHelpers.js';
 
 export const ITEM_CATEGORIES = [
+  'meat',
+  'seafood',
+  'spices',
+  'herbs',
   'produce',
   'dairy',
   'grains',
+  'condiments',
   'protein',
-  'spices',
   'beverages',
   'snacks',
   'other',

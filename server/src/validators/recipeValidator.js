@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CUISINE_STYLES } from '../models/Recipe.js';
 
 const ingredientInputSchema = z.object({
   name: z
@@ -24,7 +25,7 @@ export const createRecipeSchema = z.object({
     .trim()
     .min(3, 'Recipe title must be at least 3 characters')
     .max(120, 'Recipe title must not exceed 120 characters'),
-  cuisine: z.string().trim().min(2).max(40).default('Home Style'),
+  cuisine: z.enum(CUISINE_STYLES).default('Fusion'),
   prepMinutes: z.coerce.number().int().min(1).max(480).default(20),
   servings: z.coerce.number().int().min(1).max(20).default(2),
   ingredients: z
@@ -45,6 +46,7 @@ export const createRecipeSchema = z.object({
 
 export const listRecipesQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
+  cuisine: z.enum(CUISINE_STYLES).optional(),
   readyOnly: z
     .enum(['true', 'false'])
     .optional()

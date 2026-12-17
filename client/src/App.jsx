@@ -28,6 +28,7 @@ export function App() {
   const [recipes, setRecipes] = useState([]);
   const [loadingRecipes, setLoadingRecipes] = useState(true);
   const [readyOnly, setReadyOnly] = useState(false);
+  const [selectedCuisine, setSelectedCuisine] = useState('');
   const [recipeQuery, setRecipeQuery] = useState('');
 
   const [health, setHealth] = useState(null);
@@ -68,11 +69,12 @@ export function App() {
     }
   }, []);
 
-  const loadRecipes = useCallback(async (q, onlyReady) => {
+  const loadRecipes = useCallback(async (q, cuisine, onlyReady) => {
     setLoadingRecipes(true);
     try {
       const data = await api.listRecipes({
         ...(q ? { q } : {}),
+        ...(cuisine ? { cuisine } : {}),
         ...(onlyReady ? { readyOnly: 'true' } : {}),
       });
       setRecipes(data);
@@ -96,13 +98,13 @@ export function App() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadRecipes(recipeQuery, readyOnly);
+      loadRecipes(recipeQuery, selectedCuisine, readyOnly);
     }, 150);
     return () => clearTimeout(timer);
-  }, [recipeQuery, readyOnly, loadRecipes]);
+  }, [recipeQuery, selectedCuisine, readyOnly, loadRecipes]);
 
   async function refreshAll() {
-    await Promise.all([loadItems(filters), loadRecipes(recipeQuery, readyOnly)]);
+    await Promise.all([loadItems(filters), loadRecipes(recipeQuery, selectedCuisine, readyOnly)]);
   }
 
   async function handleSaveItem(payload, itemId) {
@@ -205,14 +207,14 @@ export function App() {
   async function handleCreateRecipe(payload) {
     const created = await api.createRecipe(payload);
     setBanner({ type: 'success', text: `Saved recipe "${created.title}".` });
-    await loadRecipes(recipeQuery, readyOnly);
+    await loadRecipes(recipeQuery, selectedCuisine, readyOnly);
   }
 
   async function handleDeleteRecipe(id) {
     try {
       await api.deleteRecipe(id);
       setBanner({ type: 'success', text: 'Recipe deleted.' });
-      await loadRecipes(recipeQuery, readyOnly);
+      await loadRecipes(recipeQuery, selectedCuisine, readyOnly);
     } catch (error) {
       setBanner({ type: 'error', text: formatApiError(error) });
     }
@@ -304,6 +306,7 @@ export function App() {
           <>
             <ItemFilters
               filters={filters}
+              summary={summary}
               onChange={setFilters}
               onReset={() => setFilters(DEFAULT_FILTERS)}
             />
@@ -326,8 +329,10 @@ export function App() {
             recipes={recipes}
             loading={loadingRecipes}
             readyOnly={readyOnly}
+            selectedCuisine={selectedCuisine}
             searchQuery={recipeQuery}
             onReadyOnlyChange={setReadyOnly}
+            onCuisineChange={setSelectedCuisine}
             onSearchChange={setRecipeQuery}
             onOpenNewRecipe={() => setRecipeModalOpen(true)}
             onCookRecipe={handleCookRecipe}

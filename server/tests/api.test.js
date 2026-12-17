@@ -5,7 +5,7 @@ import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
 import { PantryItem } from '../src/models/PantryItem.js';
 import { Recipe } from '../src/models/Recipe.js';
-import { normalizeIngredientName } from '../src/utils/pantryHelpers.js';
+import { ingredientsMatch, normalizeIngredientName } from '../src/utils/pantryHelpers.js';
 
 const app = createApp();
 
@@ -30,11 +30,13 @@ describe('Pantry API & MongoDB Integration', () => {
     await disconnectDatabase();
   });
 
-  it('normalizes ingredient plurals and checks /api/health', async () => {
-    expect(normalizeIngredientName('Fresh Tomatoes')).toBe('fresh tomato');
-    expect(normalizeIngredientName('Tomatoes')).toBe('tomato');
-    expect(normalizeIngredientName('Eggs')).toBe('egg');
-    expect(normalizeIngredientName('Basmati Rice')).toBe('basmati rice');
+  it('normalizes meats, spices, and herb names accurately and checks /api/health', async () => {
+    expect(normalizeIngredientName('Bay Leaves')).toBe('bay leaf');
+    expect(normalizeIngredientName('Curry Leaves')).toBe('curry leaf');
+    expect(normalizeIngredientName('Green Chilies')).toBe('green chili');
+    expect(ingredientsMatch(normalizeIngredientName('Ground Cumin'), normalizeIngredientName('Cumin Seeds'))).toBe(true);
+    expect(ingredientsMatch(normalizeIngredientName('Fresh Basil'), normalizeIngredientName('Dried Basil'))).toBe(true);
+    expect(ingredientsMatch(normalizeIngredientName('Boneless Chicken Thighs'), normalizeIngredientName('Chicken Thighs'))).toBe(true);
 
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
@@ -43,7 +45,7 @@ describe('Pantry API & MongoDB Integration', () => {
     expect(res.body.data.database.dbName).toBe('pantry_test');
   });
 
-  it('validates item payloads and ObjectIds while classifying freshness accurately', async () => {
+  it('validates item payloads, supports meat/spices/herbs categories, and tracks breakdown', async () => {
     const badItem = await request(app).post('/api/items').send({
       name: 'X',
       quantity: -5,
@@ -56,54 +58,67 @@ describe('Pantry API & MongoDB Integration', () => {
     expect(badId.body.error.code).toBe('VALIDATION_ERROR');
 
     await request(app).post('/api/items').send({
-      name: 'Spinach',
-      category: 'produce',
+      name: 'Chicken Thighs',
+      category: 'meat',
       storage: 'fridge',
-      quantity: 200,
+      quantity: 500,
       unit: 'g',
-      minQuantity: 50,
+      minQuantity: 200,
       expiryDate: daysFromNow(1),
     });
 
     await request(app).post('/api/items').send({
-      name: 'Yogurt',
-      category: 'dairy',
+      name: 'Garam Masala',
+      category: 'spices',
+      storage: 'pantry',
+      quantity: 12,
+      unit: 'tsp',
+      minQuantity: 3,
+    });
+
+    await request(app).post('/api/items').send({
+      name: 'Fresh Cilantro',
+      category: 'herbs',
       storage: 'fridge',
-      quantity: 1,
-      unit: 'cup',
-      minQuantity: 1,
+      quantity: 40,
+      unit: 'g',
+      minQuantity: 15,
       expiryDate: daysFromNow(-2),
     });
 
     const listRes = await request(app).get('/api/items');
     expect(listRes.status).toBe(200);
-    expect(listRes.body.data.summary.totalInStock).toBe(2);
+    expect(listRes.body.data.summary.totalInStock).toBe(3);
     expect(listRes.body.data.summary.expiringSoonCount).toBe(1);
     expect(listRes.body.data.summary.expiredCount).toBe(1);
-    // Expired items sort ahead of expiring-soon items so users see waste risks immediately
-    expect(listRes.body.data.items[0].name).toBe('Yogurt');
+    expect(listRes.body.data.summary.categoryBreakdown).toEqual({
+      meat: 1,
+      spices: 1,
+      herbs: 1,
+    });
+    expect(listRes.body.data.items[0].name).toBe('Fresh Cilantro');
     expect(listRes.body.data.items[0].freshness).toBe('expired');
     expect(listRes.body.data.items[1].freshness).toBe('expiring_soon');
   });
 
-  it('scores recipes excluding expired items and deducts converted units on cook', async () => {
+  it('filters multi-cuisine recipes and deducts converted meat and spice quantities on cook', async () => {
     await PantryItem.create([
       {
-        name: 'Basmati Rice',
-        category: 'grains',
-        storage: 'pantry',
+        name: 'Chicken Thighs',
+        category: 'meat',
+        storage: 'fridge',
         quantity: 1,
         unit: 'kg',
         minQuantity: 0.8,
+        expiryDate: daysFromNow(2),
       },
       {
-        name: 'Tomatoes',
-        category: 'produce',
-        storage: 'fridge',
-        quantity: 2,
-        unit: 'pcs',
+        name: 'Garam Masala',
+        category: 'spices',
+        storage: 'pantry',
+        quantity: 3,
+        unit: 'tbsp',
         minQuantity: 1,
-        expiryDate: daysFromNow(2),
       },
       {
         name: 'Yogurt',
@@ -115,66 +130,64 @@ describe('Pantry API & MongoDB Integration', () => {
       },
     ]);
 
-    const readyRecipe = await request(app).post('/api/recipes').send({
-      title: 'Quick Tomato Rice',
+    const indianRecipe = await request(app).post('/api/recipes').send({
+      title: 'Spiced Masala Chicken',
       cuisine: 'Indian',
+      prepMinutes: 25,
+      servings: 2,
+      ingredients: [
+        { name: 'Boneless Chicken Thighs', quantity: 250, unit: 'g' },
+        { name: 'Garam Masala', quantity: 1.5, unit: 'tsp' },
+      ],
+      instructions: ['Rub chicken with garam masala', 'Sear until cooked through'],
+    });
+
+    const italianRecipe = await request(app).post('/api/recipes').send({
+      title: 'Creamy Yogurt Herb Chicken',
+      cuisine: 'Italian',
       prepMinutes: 20,
       servings: 2,
       ingredients: [
-        { name: 'Basmati Rice', quantity: 250, unit: 'g' },
-        { name: 'Tomato', quantity: 1, unit: 'pcs' },
-      ],
-      instructions: ['Saute chopped tomato', 'Simmer with rice until tender'],
-    });
-
-    const expiredRecipe = await request(app).post('/api/recipes').send({
-      title: 'Yogurt Rice Bowl',
-      cuisine: 'Home Style',
-      prepMinutes: 10,
-      servings: 1,
-      ingredients: [
-        { name: 'Basmati Rice', quantity: 200, unit: 'g' },
+        { name: 'Chicken Thighs', quantity: 250, unit: 'g' },
         { name: 'Yogurt', quantity: 1, unit: 'cup' },
       ],
-      instructions: ['Mix cooked rice and yogurt'],
+      instructions: ['Marinate chicken in expired yogurt'],
     });
 
-    expect(readyRecipe.status).toBe(201);
-    expect(expiredRecipe.status).toBe(201);
+    expect(indianRecipe.status).toBe(201);
+    expect(italianRecipe.status).toBe(201);
 
-    const listRecipes = await request(app).get('/api/recipes');
-    expect(listRecipes.status).toBe(200);
-    expect(listRecipes.body.data[0].title).toBe('Quick Tomato Rice');
-    expect(listRecipes.body.data[0].canCookNow).toBe(true);
-    expect(listRecipes.body.data[0].expiringSoonMatches).toHaveLength(1);
-    expect(listRecipes.body.data[1].title).toBe('Yogurt Rice Bowl');
-    expect(listRecipes.body.data[1].canCookNow).toBe(false);
+    const indianFiltered = await request(app).get('/api/recipes').query({ cuisine: 'Indian' });
+    expect(indianFiltered.status).toBe(200);
+    expect(indianFiltered.body.data).toHaveLength(1);
+    expect(indianFiltered.body.data[0].canCookNow).toBe(true);
+    expect(indianFiltered.body.data[0].expiringSoonMatches).toHaveLength(1);
 
-    const cookRes = await request(app).post(`/api/recipes/${readyRecipe.body.data._id}/cook`);
+    const cookRes = await request(app).post(`/api/recipes/${indianRecipe.body.data._id}/cook`);
     expect(cookRes.status).toBe(200);
     expect(cookRes.body.data.recipe.timesCooked).toBe(1);
-    // 250g deducted from 1kg => 0.75kg, which crosses minQuantity 0.8kg and auto-flags shopping list
-    expect(cookRes.body.data.restockTriggered).toContain('Basmati Rice');
+    // 250g deducted from 1kg => 0.75kg (<= 0.8kg triggers restock flag); 1.5tsp = 0.5tbsp => 2.5tbsp left
+    expect(cookRes.body.data.restockTriggered).toContain('Chicken Thighs');
 
     const itemsAfter = await request(app).get('/api/items');
-    const rice = itemsAfter.body.data.items.find((i) => i.name === 'Basmati Rice');
-    const tomatoes = itemsAfter.body.data.items.find((i) => i.name === 'Tomatoes');
-    expect(rice.quantity).toBe(0.75);
-    expect(rice.onShoppingList).toBe(true);
-    expect(tomatoes.quantity).toBe(1);
+    const chicken = itemsAfter.body.data.items.find((i) => i.name === 'Chicken Thighs');
+    const masala = itemsAfter.body.data.items.find((i) => i.name === 'Garam Masala');
+    expect(chicken.quantity).toBe(0.75);
+    expect(chicken.onShoppingList).toBe(true);
+    expect(masala.quantity).toBe(2.5);
   });
 
   it('adds missing recipe ingredients directly onto the shopping list', async () => {
     const recipeRes = await request(app).post('/api/recipes').send({
-      title: 'Garlic Pasta',
-      cuisine: 'Italian',
-      prepMinutes: 15,
+      title: 'Thai Basil Shrimp Curry',
+      cuisine: 'Thai',
+      prepMinutes: 20,
       servings: 2,
       ingredients: [
-        { name: 'Pasta', quantity: 200, unit: 'g' },
-        { name: 'Olive Oil', quantity: 2, unit: 'tbsp' },
+        { name: 'Shrimp', quantity: 300, unit: 'g' },
+        { name: 'Coconut Milk', quantity: 250, unit: 'ml' },
       ],
-      instructions: ['Boil pasta', 'Toss with olive oil'],
+      instructions: ['Simmer shrimp in coconut milk'],
     });
 
     const shopRes = await request(app).post(

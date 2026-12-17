@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { CUISINE_STYLES } from '../constants/pantryOptions.js';
 import { formatApiError } from '../utils/formatters.js';
 
 const INITIAL_RECIPE = {
   title: '',
-  cuisine: 'Home Style',
-  prepMinutes: '15',
+  cuisine: 'Indian',
+  prepMinutes: '20',
   servings: '2',
   ingredientsText: '',
   instructionsText: '',
@@ -57,7 +58,7 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
       return;
     }
     if (ingredients.length === 0 || ingredients.some((ing) => ing.name.length < 2)) {
-      setErrorMsg('Provide at least one valid ingredient (e.g., Eggs, 2, pcs).');
+      setErrorMsg('Provide at least one valid ingredient (e.g., Chicken Thighs, 300, g).');
       return;
     }
     if (instructions.length === 0) {
@@ -69,8 +70,8 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
     try {
       await onCreate({
         title: form.title.trim(),
-        cuisine: form.cuisine.trim() || 'Home Style',
-        prepMinutes: Number.parseInt(form.prepMinutes, 10) || 15,
+        cuisine: form.cuisine,
+        prepMinutes: Number.parseInt(form.prepMinutes, 10) || 20,
         servings: Number.parseInt(form.servings, 10) || 2,
         ingredients,
         instructions,
@@ -88,7 +89,7 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
       <div className="modal-card">
         <div className="panel-header">
-          <h2 id="recipe-modal-title">Add Custom Recipe</h2>
+          <h2 id="recipe-modal-title">Add Multi-Cuisine Recipe</h2>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -112,20 +113,26 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
               <input
                 id="recipe-title"
                 className="input"
-                placeholder="e.g. Garlic Herb Omelette"
+                placeholder="e.g. Herb & Garlic Lamb Chops"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
               />
             </div>
 
             <div className="field">
-              <label htmlFor="recipe-cuisine">Cuisine / Meal Type</label>
-              <input
+              <label htmlFor="recipe-cuisine">Cuisine Style</label>
+              <select
                 id="recipe-cuisine"
-                className="input"
+                className="select"
                 value={form.cuisine}
                 onChange={(e) => setForm({ ...form, cuisine: e.target.value })}
-              />
+              >
+                {CUISINE_STYLES.map((cuisine) => (
+                  <option key={cuisine} value={cuisine}>
+                    {cuisine}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="field">
@@ -142,13 +149,13 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
 
             <div className="field field-full">
               <label htmlFor="recipe-ingredients">
-                Ingredients (one per line: Name, Qty, Unit)
+                Ingredients — meats, herbs, spices &amp; staples (Name, Qty, Unit per line)
               </label>
               <textarea
                 id="recipe-ingredients"
                 className="textarea"
-                rows={3}
-                placeholder={'Eggs, 2, pcs\nSpinach, 80, g\nTomato, 1, pcs'}
+                rows={4}
+                placeholder={'Chicken Thighs, 400, g\nGaram Masala, 1.5, tsp\nFresh Cilantro, 15, g'}
                 value={form.ingredientsText}
                 onChange={(e) => setForm({ ...form, ingredientsText: e.target.value })}
               />
@@ -160,7 +167,7 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
                 id="recipe-instructions"
                 className="textarea"
                 rows={3}
-                placeholder={'Whisk eggs with chopped spinach\nCook on medium heat for 4 minutes'}
+                placeholder={'Marinate chicken with spices for 15 minutes\nSear until golden and garnish with cilantro'}
                 value={form.instructionsText}
                 onChange={(e) => setForm({ ...form, instructionsText: e.target.value })}
               />

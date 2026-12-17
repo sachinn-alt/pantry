@@ -276,12 +276,42 @@ textarea {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 0.85rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
   display: grid;
   grid-template-columns: 2fr repeat(3, 1fr) auto;
   gap: 0.7rem;
   align-items: center;
   box-shadow: var(--shadow-sm);
+}
+
+.pill-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.filter-pill {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-pill:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.filter-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 .input,

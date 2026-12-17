@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { CheckCircle2, Clock, Plus, ShoppingCart, Sparkles, Trash2, Utensils } from 'lucide-react';
+import { CUISINE_STYLES } from '../constants/pantryOptions.js';
 
 export function MealMatcher({
   recipes,
   loading,
   readyOnly,
+  selectedCuisine,
   searchQuery,
   onReadyOnlyChange,
+  onCuisineChange,
   onSearchChange,
   onOpenNewRecipe,
   onCookRecipe,
@@ -27,10 +30,10 @@ export function MealMatcher({
 
   return (
     <section aria-label="Meal matcher">
-      <div className="panel" style={{ marginBottom: '1rem' }}>
+      <div className="panel" style={{ marginBottom: '0.85rem' }}>
         <div className="panel-header">
           <div>
-            <h2>Cook With What You Have</h2>
+            <h2>Global Cuisine Meal Matcher</h2>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
@@ -38,11 +41,25 @@ export function MealMatcher({
               type="search"
               aria-label="Search recipes"
               className="input"
-              style={{ width: 220 }}
-              placeholder="Search recipes or ingredients..."
+              style={{ width: 210 }}
+              placeholder="Search dish, spice, herb, meat..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
             />
+            <select
+              aria-label="Filter by cuisine"
+              className="select"
+              style={{ width: 165 }}
+              value={selectedCuisine}
+              onChange={(e) => onCuisineChange(e.target.value)}
+            >
+              <option value="">All Cuisines</option>
+              {CUISINE_STYLES.map((cuisine) => (
+                <option key={cuisine} value={cuisine}>
+                  {cuisine}
+                </option>
+              ))}
+            </select>
             <label
               style={{
                 display: 'inline-flex',
@@ -68,15 +85,38 @@ export function MealMatcher({
         </div>
       </div>
 
+      <div className="pill-strip" role="group" aria-label="Quick cuisine filters">
+        <button
+          type="button"
+          className={`filter-pill ${selectedCuisine === '' ? 'active' : ''}`}
+          onClick={() => onCuisineChange('')}
+        >
+          All Cuisines
+        </button>
+        {CUISINE_STYLES.map((cuisine) => (
+          <button
+            key={cuisine}
+            type="button"
+            className={`filter-pill ${selectedCuisine === cuisine ? 'active' : ''}`}
+            onClick={() => onCuisineChange(selectedCuisine === cuisine ? '' : cuisine)}
+          >
+            {cuisine}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         <div className="panel">
-          <div className="empty-state">Matching recipes against your pantry...</div>
+          <div className="empty-state">Matching recipes against your meats, spices, and herbs...</div>
         </div>
       ) : recipes.length === 0 ? (
         <div className="panel">
           <div className="empty-state">
             <strong>No matching recipes found</strong>
-            <p>Uncheck &quot;100% Ready Only&quot; or add a custom recipe to match your pantry.</p>
+            <p>
+              Try switching to <strong>All Cuisines</strong>, unchecking &quot;100% Ready Only&quot;,
+              or adding a custom recipe.
+            </p>
           </div>
         </div>
       ) : (
@@ -111,9 +151,7 @@ export function MealMatcher({
                         Uses {recipe.expiringSoonMatches.length} expiring soon
                       </span>
                     ) : null}
-                    {recipe.timesCooked > 0 ? (
-                      <span>Cooked {recipe.timesCooked}x</span>
-                    ) : null}
+                    {recipe.timesCooked > 0 ? <span>Cooked {recipe.timesCooked}x</span> : null}
                   </div>
 
                   <div className="ingredient-chips">
@@ -123,11 +161,7 @@ export function MealMatcher({
                         <span
                           key={`m-${idx}`}
                           className={`chip ${expiring ? 'chip-expiring' : 'chip-ok'}`}
-                          title={
-                            expiring
-                              ? `Expiring in ${ing.daysRemaining}d`
-                              : 'In stock'
-                          }
+                          title={expiring ? `Expiring in ${ing.daysRemaining}d` : 'In stock'}
                         >
                           {ing.name} ({ing.quantity} {ing.unit})
                         </span>

@@ -18,13 +18,15 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
 ## Features & Functionality
 
 - **Kitchen Summary Dashboard**: Live counts for Items in Stock, Expiring Soon (≤ 3 days), Expired Items, and Shopping List items, plus a live MongoDB connection badge.
-- **Urgency-Sorted Inventory**:
-  - Search by item name or notes (`q`) and filter by `category`, `storage`, or `freshness`.
+- **Urgency-Sorted Inventory Across Meats, Seafood, Spices & Herbs**:
+  - Dedicated categories for **Meat & Poultry**, **Seafood**, **Spices & Masalas**, **Fresh & Dried Herbs**, **Produce**, **Dairy & Eggs**, **Grains & Pasta**, and **Oils & Sauces**.
+  - Quick category filter pills with live stock counts, keyword search (`q`), storage filter, and freshness filter.
   - Quick `+` / `-` stock quantity adjustments, inline delete confirmation, edit modal, and one-click `Add to List`.
-- **Zero-Waste Meal Matcher ("Cook Now")**:
-  - Singularizes/normalizes ingredient names (`Fresh Tomatoes`, `tomatoes` → `tomato`) so recipe ingredients match pantry items reliably.
-  - Excludes expired items from recipe matching, ranks `100% Ready` meals first, and highlights expiring-soon ingredients.
-  - **Cook & Deduct Stock**: Updates matching pantry stock in MongoDB (FIFO — expiring soonest first), triggers low-stock shopping flags automatically, and increments `timesCooked`.
+- **Global Cuisine Meal Matcher ("Cook Now")**:
+  - Filter across **10 cuisine styles** (`Indian`, `Italian`, `Mexican`, `East Asian`, `Thai`, `Mediterranean`, `Middle Eastern`, `American`, `French`, `Fusion`) and search by dish, meat, herb, or spice.
+  - Smart ingredient normalization handles plurals (`Bay Leaves` → `bay leaf`, `Green Chilies` → `green chili`) and prep modifiers (`Ground Cumin` ↔ `Cumin Seeds`, `Fresh Basil` ↔ `Dried Basil`, `Boneless Chicken Thighs` ↔ `Chicken Thighs`).
+  - Excludes expired stock, ranks `100% Ready` dishes first, and gives priority boosts to recipes rescuing expiring-soon meats, herbs, or produce.
+  - **Cook & Deduct Stock**: Updates matching pantry stock in MongoDB (FIFO — expiring soonest first, with metric/kitchen unit conversion including `tsp ↔ tbsp` and `g ↔ kg`), auto-flags low stock, and increments `timesCooked`.
   - **Add Missing to Shopping List**: Adds any missing or expired recipe ingredients straight to the Restock Shopping List.
   - **Add Custom Recipes**: Create and save custom recipes with structured ingredient quantities and cooking steps.
 - **Restock Shopping List**:
@@ -131,7 +133,7 @@ CLIENT_ORIGIN=http://localhost:5173
 
 ### 3. Seed Sample Kitchen Data
 
-Populate MongoDB with 10 sample pantry items (including fresh, expiring-soon, expired, and low-stock examples) and 5 everyday recipes:
+Populate MongoDB with 30 sample pantry items (meats, seafood, spices, fresh & dried herbs, produce, grains, and sauces) and 9 multi-cuisine recipes:
 
 ```bash
 npm run seed

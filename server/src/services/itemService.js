@@ -32,19 +32,26 @@ function sortByUrgency(a, b) {
 }
 
 /**
- * Lists pantry items enriched with freshness status, live summary counters, and urgency sorting.
+ * Lists pantry items enriched with freshness status, category breakdown, and urgency sorting.
  */
 export async function listItems({ q, category, storage, freshness, shoppingOnly } = {}) {
   const now = new Date();
   const allDocs = await PantryItem.find({}).lean();
   const allEnriched = allDocs.map((doc) => enrichItem(doc, now));
 
+  const inStock = allEnriched.filter((item) => item.quantity > 0);
+  const categoryBreakdown = inStock.reduce((acc, item) => {
+    acc[item.category] = (acc[item.category] || 0) + 1;
+    return acc;
+  }, {});
+
   const summary = {
-    totalInStock: allEnriched.filter((item) => item.quantity > 0).length,
+    totalInStock: inStock.length,
     expiringSoonCount: allEnriched.filter((item) => item.freshness === 'expiring_soon').length,
     expiredCount: allEnriched.filter((item) => item.freshness === 'expired').length,
     lowStockCount: allEnriched.filter((item) => item.isLowStock).length,
     shoppingListCount: allEnriched.filter((item) => item.onShoppingList).length,
+    categoryBreakdown,
   };
 
   const queryRegex = q ? new RegExp(escapeRegex(q), 'i') : null;

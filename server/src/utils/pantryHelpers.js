@@ -12,13 +12,47 @@ const SINGULAR_EXCEPTIONS = new Set([
   'spinach',
   'garlic',
   'ginger',
+  'asparagus',
+  'lemongrass',
+  'molasses',
+  'masala',
+]);
+
+// Preparation/state modifiers ignored during ingredient matching while preserving
+// distinct base forms such as "garlic powder" vs "garlic" or "chili flakes" vs "chili".
+const MATCH_PREP_MODIFIERS = new Set([
+  'fresh',
+  'dried',
+  'ground',
+  'crushed',
+  'chopped',
+  'minced',
+  'sliced',
+  'diced',
+  'whole',
+  'boneless',
+  'skinless',
+  'raw',
+  'cooked',
+  'smoked',
 ]);
 
 const MS_PER_DAY = 86_400_000;
 
+function singularizeWord(word) {
+  if (SINGULAR_EXCEPTIONS.has(word) || word.length <= 3) return word;
+  if (word === 'leaves') return 'leaf';
+  if (word === 'chillies' || word === 'chilies') return 'chili';
+  if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
+  if (word.endsWith('oes') && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith('es') && /(sh|ch|x|z|s)es$/.test(word)) return word.slice(0, -2);
+  if (word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  return word;
+}
+
 /**
  * Normalizes an ingredient or pantry item name into a consistent singular key
- * so "Fresh Tomatoes", "tomatoes", and "Tomato" match reliably during recipe scoring.
+ * across meats, seafood, spices, herbs, and produce.
  */
 export function normalizeIngredientName(rawName) {
   if (!rawName || typeof rawName !== 'string') return '';
@@ -31,16 +65,14 @@ export function normalizeIngredientName(rawName) {
 
   if (!cleaned) return '';
 
-  const tokens = cleaned.split(' ').map((word) => {
-    if (SINGULAR_EXCEPTIONS.has(word) || word.length <= 3) return word;
-    if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
-    if (word.endsWith('oes') && word.length > 4) return word.slice(0, -2);
-    if (word.endsWith('es') && /(sh|ch|x|z|s)es$/.test(word)) return word.slice(0, -2);
-    if (word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
-    return word;
-  });
+  return cleaned.split(' ').map(singularizeWord).join(' ');
+}
 
-  return tokens.join(' ');
+function stripPrepModifiers(normalizedName) {
+  const filtered = normalizedName
+    .split(' ')
+    .filter((token) => !MATCH_PREP_MODIFIERS.has(token));
+  return filtered.length > 0 ? filtered.join(' ') : normalizedName;
 }
 
 function toUtcDayEpoch(date) {
@@ -97,18 +129,23 @@ export function computeFreshnessStatus(item, now = new Date()) {
 }
 
 /**
- * Matches an ingredient key against a usable pantry item key, allowing direct equality
- * or multi-word descriptors (e.g., "cheddar cheese" matches "cheese").
+ * Matches a recipe ingredient key against a usable pantry item key,
+ * handling preparation adjectives (e.g. "Fresh Basil" <-> "Basil",
+ * "Ground Cumin" <-> "Cumin") and descriptor containment (e.g. "Chicken Breast" <-> "Chicken").
  */
 export function ingredientsMatch(recipeNorm, pantryNorm) {
   if (!recipeNorm || !pantryNorm) return false;
   if (recipeNorm === pantryNorm) return true;
 
-  const recipeTokens = recipeNorm.split(' ');
-  const pantryTokens = pantryNorm.split(' ');
+  const recipeCore = stripPrepModifiers(recipeNorm);
+  const pantryCore = stripPrepModifiers(pantryNorm);
+  if (recipeCore === pantryCore) return true;
+
+  const recipeTokens = recipeCore.split(' ');
+  const pantryTokens = pantryCore.split(' ');
 
   return (
-    (recipeTokens.length > 1 && recipeTokens.includes(pantryNorm)) ||
-    (pantryTokens.length > 1 && pantryTokens.includes(recipeNorm))
+    (recipeTokens.length > 1 && recipeTokens.includes(pantryCore)) ||
+    (pantryTokens.length > 1 && pantryTokens.includes(recipeCore))
   );
 }

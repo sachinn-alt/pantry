@@ -77,6 +77,7 @@ function scoreRecipe(recipe, usableItems) {
         unit: ing.unit,
         pantryItemId: match._id,
         pantryItemName: match.name,
+        pantryCategory: match.category,
         pantryFreshness: match.freshness,
         daysRemaining: match.daysRemaining,
       };
@@ -111,12 +112,17 @@ function scoreRecipe(recipe, usableItems) {
 }
 
 /**
- * Lists all recipes scored and ranked against current kitchen inventory.
+ * Lists all recipes filtered by cuisine/search and scored against live pantry stock.
  */
-export async function listRecipes({ q, readyOnly } = {}) {
+export async function listRecipes({ q, cuisine, readyOnly } = {}) {
   const now = new Date();
+  const filter = {};
+  if (cuisine) {
+    filter.cuisine = cuisine;
+  }
+
   const [recipes, pantryDocs] = await Promise.all([
-    Recipe.find({}).lean(),
+    Recipe.find(filter).lean(),
     PantryItem.find({}).lean(),
   ]);
 
