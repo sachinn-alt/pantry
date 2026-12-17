@@ -386,9 +386,21 @@ export function App() {
             <span className={`health-pill ${dbConnected ? 'ok' : 'error'}`}>
               <span className="rb-pulse-dot" aria-hidden="true" />
               {IS_DEMO_MODE
-                ? 'Static Demo (Browser Storage)'
+                ? 'Demo Mode'
                 : `MongoDB: ${health?.database?.status ?? 'checking...'}${apiLatency ? ` (${apiLatency})` : ''}`}
             </span>
+
+            {IS_DEMO_MODE ? (
+              <button
+                type="button"
+                className="theme-toggle"
+                title="Reset sample kitchen data"
+                aria-label="Reset demo data"
+                onClick={handleResetDemo}
+              >
+                <RotateCcw size={14} />
+              </button>
+            ) : null}
 
             <button
               type="button"
@@ -406,19 +418,6 @@ export function App() {
       </header>
 
       <main className="main-content">
-        {IS_DEMO_MODE ? (
-          <div className="banner banner-success" role="note">
-            <span>
-              <strong>GitHub Pages Static Demo:</strong> Changes persist in your browser&apos;s{' '}
-              <code>localStorage</code>. Run locally with <code>npm run dev</code> for the live
-              Express + MongoDB backend.
-            </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleResetDemo}>
-              <RotateCcw size={13} />
-              Reset Demo
-            </button>
-          </div>
-        ) : null}
         <SummaryBar summary={summary} currency={currency} />
         <AnalyticsPanel analytics={analytics} />
 
