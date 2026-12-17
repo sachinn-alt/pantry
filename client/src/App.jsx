@@ -11,7 +11,6 @@ import { RecipeFormModal } from './components/RecipeFormModal.jsx';
 import { ShoppingListView } from './components/ShoppingListView.jsx';
 import { SummaryBar } from './components/SummaryBar.jsx';
 import { BlurText } from './components/reactbits/BlurText.jsx';
-import { ClickSpark } from './components/reactbits/ClickSpark.jsx';
 import { formatApiError } from './utils/formatters.js';
 
 const DEFAULT_FILTERS = {
@@ -332,9 +331,8 @@ export function App() {
   const readyCount = recipes.filter((r) => r.canCookNow).length;
 
   return (
-    <ClickSpark sparkColor={theme === 'dark' ? '#4ade80' : '#16a34a'}>
-      <div className="app-shell">
-        <header className="topbar">
+    <div className="app-shell">
+      <header className="topbar">
           <div className="topbar-inner">
             <div className="brand">
               <div className="brand-mark">
@@ -511,8 +509,7 @@ export function App() {
         onClose={() => setRecipeModalOpen(false)}
         onCreate={handleCreateRecipe}
       />
-      </div>
-    </ClickSpark>
+    </div>
   );
 }
 

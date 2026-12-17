@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AnimatedContent } from '../components/reactbits/AnimatedContent.jsx';
 import { BlurText } from '../components/reactbits/BlurText.jsx';
-import { ClickSpark } from '../components/reactbits/ClickSpark.jsx';
 import { CountUp } from '../components/reactbits/CountUp.jsx';
 import { SpotlightCard } from '../components/reactbits/SpotlightCard.jsx';
 
@@ -23,19 +22,19 @@ describe('React Bits Micro-Animation Components', () => {
     expect(card.style.getPropertyValue('--spotlight-color')).toBe('rgba(34, 197, 94, 0.25)');
   });
 
-  it('renders formatted CountUp, BlurText, AnimatedContent, and ClickSpark cleanly', () => {
+  it('renders formatted CountUp, BlurText, and AnimatedContent cleanly', () => {
     render(
-      <ClickSpark>
+      <div>
         <BlurText text="Pantry Kitchen" as="h2" />
         <CountUp to={140.5} decimals={2} prefix="₹" />
         <AnimatedContent index={2}>
-          <button type="button">Spark Button</button>
+          <span>Animated Child</span>
         </AnimatedContent>
-      </ClickSpark>
+      </div>
     );
 
     expect(screen.getByRole('heading', { name: 'Pantry Kitchen' })).toBeInTheDocument();
     expect(screen.getByText('₹140.50')).toBeInTheDocument();
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Spark Button' }));
+    expect(screen.getByText('Animated Child')).toBeInTheDocument();
   });
 });

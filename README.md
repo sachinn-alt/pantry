@@ -44,7 +44,7 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
 | --- | --- |
 | **Database** | MongoDB, Mongoose ODM (`PantryItem`, `Recipe`, and binary `ImageAsset` schemas, pre-validate normalization hooks, indexes) |
 | **Backend** | Node.js, Express.js, Zod, Helmet, CORS, Morgan, dotenv |
-| **Frontend** | React.js (v18), Vite, Lucide React, React Bits-inspired micro-animations (`SpotlightCard`, `CountUp`, `BlurText`, `ClickSpark`, `AnimatedContent`), modular CSS variables |
+| **Frontend** | React.js (v18), Vite, Lucide React, React Bits-inspired micro-animations (`SpotlightCard`, `CountUp`, `BlurText`, `AnimatedContent`), modular CSS variables |
 | **Testing** | Vitest, Supertest (API + live MongoDB integration), React Testing Library + jsdom |
 
 ---
