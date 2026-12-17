@@ -149,3 +149,62 @@ export function ingredientsMatch(recipeNorm, pantryNorm) {
     (pantryTokens.length > 1 && pantryTokens.includes(recipeCore))
   );
 }
+
+// Culinary substitute lookup keyed by normalized ingredient or stripped core name.
+export const INGREDIENT_SUBSTITUTIONS = {
+  basil: ['dried oregano', 'dried thyme', 'fresh cilantro'],
+  oregano: ['dried thyme', 'basil'],
+  thyme: ['dried oregano', 'basil'],
+  cilantro: ['fresh basil', 'curry leaf'],
+  'curry leaf': ['bay leaf', 'fresh cilantro'],
+  'bay leaf': ['dried thyme', 'dried oregano'],
+  'garam masala': ['cumin seed', 'cinnamon stick', 'cardamom pod'],
+  'cumin seed': ['garam masala', 'smoked paprika'],
+  'smoked paprika': ['red chili flake', 'garam masala'],
+  paprika: ['red chili flake', 'garam masala'],
+  'red chili flake': ['smoked paprika', 'black peppercorn'],
+  'chili flake': ['smoked paprika', 'black peppercorn'],
+  'coconut milk': ['yogurt'],
+  yogurt: ['coconut milk'],
+  pasta: ['basmati rice'],
+  'basmati rice': ['pasta'],
+  lemon: ['tomato'],
+  garlic: ['onion', 'ginger'],
+  ginger: ['garlic'],
+  onion: ['garlic'],
+  'chicken thigh': ['minced lamb', 'egg', 'shrimp'],
+  'minced lamb': ['chicken thigh', 'egg'],
+  shrimp: ['chicken thigh', 'egg'],
+};
+
+/**
+ * Finds an in-stock non-expired culinary substitute when a recipe ingredient is missing.
+ */
+export function findSubstituteForIngredient(ingredientNorm, usableItems = []) {
+  const norm = normalizeIngredientName(ingredientNorm);
+  if (!norm || !Array.isArray(usableItems) || usableItems.length === 0) return null;
+
+  const core = stripPrepModifiers(norm);
+  const candidates = INGREDIENT_SUBSTITUTIONS[norm] ?? INGREDIENT_SUBSTITUTIONS[core];
+  if (!candidates?.length) return null;
+
+  for (const candidate of candidates) {
+    const candNorm = normalizeIngredientName(candidate);
+    const match = usableItems.find(
+      (item) =>
+        item.quantity > 0 &&
+        !ingredientsMatch(norm, item.normalizedName) &&
+        ingredientsMatch(candNorm, item.normalizedName)
+    );
+    if (match) {
+      return {
+        pantryItemId: match._id,
+        pantryItemName: match.name,
+        quantity: match.quantity,
+        unit: match.unit,
+      };
+    }
+  }
+
+  return null;
+}

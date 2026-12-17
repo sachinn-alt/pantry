@@ -61,7 +61,19 @@ const MOCK_RECIPES = [
         daysRemaining: 1,
       },
     ],
-    missingIngredients: [{ name: 'Coconut Milk', quantity: 250, unit: 'ml' }],
+    missingIngredients: [
+      {
+        name: 'Coconut Milk',
+        quantity: 250,
+        unit: 'ml',
+        substitute: {
+          pantryItemId: 'sub1',
+          pantryItemName: 'Greek Yogurt',
+          quantity: 2,
+          unit: 'cup',
+        },
+      },
+    ],
     expiringSoonMatches: [
       {
         name: 'Chicken Thighs',
@@ -245,6 +257,38 @@ describe('Pantry React UI Workflows', () => {
           onShoppingList: false,
           plannedBuyQty: 400,
           estimatedUnitPrice: 0.35,
+        })
+      );
+    });
+  });
+
+  it('displays culinary swap suggestions and edits an existing recipe cleanly', async () => {
+    const user = userEvent.setup();
+    const editSpy = vi.spyOn(api, 'updateRecipe').mockResolvedValue({
+      ...MOCK_RECIPES[0],
+      title: 'Slow-Simmered Thai Basil Curry',
+      servings: 4,
+    });
+
+    render(<App />);
+    await screen.findByText('Chicken Thighs');
+
+    await user.click(screen.getByRole('button', { name: /Cook Now/i }));
+    expect(await screen.findByText(/Swap w\/ Greek Yogurt/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Edit recipe Thai Basil Chicken Curry/i }));
+    const dialog = screen.getByRole('dialog');
+    const modal = within(dialog);
+    const titleInput = modal.getByLabelText('Recipe Title');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Slow-Simmered Thai Basil Curry');
+    await user.click(modal.getByRole('button', { name: /Save Changes/i }));
+
+    await waitFor(() => {
+      expect(editSpy).toHaveBeenCalledWith(
+        'rec1',
+        expect.objectContaining({
+          title: 'Slow-Simmered Thai Basil Curry',
         })
       );
     });

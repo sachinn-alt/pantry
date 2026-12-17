@@ -283,4 +283,58 @@ describe('Pantry API & MongoDB Integration', () => {
     expect(Buffer.isBuffer(binaryRes.body)).toBe(true);
     expect(binaryRes.body.length).toBeGreaterThan(20);
   });
+
+  it('supports editing recipes via PATCH /api/recipes/:id and suggests pantry substitutions for missing ingredients', async () => {
+    await PantryItem.create([
+      {
+        name: 'Dried Oregano',
+        category: 'herbs',
+        storage: 'pantry',
+        quantity: 10,
+        unit: 'tsp',
+        minQuantity: 2,
+      },
+    ]);
+
+    const created = await request(app).post('/api/recipes').send({
+      title: 'Quick Basil Herb Pasta',
+      cuisine: 'Italian',
+      prepMinutes: 18,
+      servings: 2,
+      ingredients: [
+        { name: 'Pasta', quantity: 200, unit: 'g' },
+        { name: 'Fresh Basil', quantity: 15, unit: 'g' },
+      ],
+      instructions: ['Boil pasta and toss with basil'],
+    });
+    expect(created.status).toBe(201);
+    const id = created.body.data._id;
+
+    // Fresh Basil is missing, but Dried Oregano is stocked -> culinary swap surfaced
+    const listBefore = await request(app).get('/api/recipes');
+    const scored = listBefore.body.data.find((r) => r._id === id);
+    expect(scored.substitutableCount).toBe(1);
+    const missingBasil = scored.missingIngredients.find((m) => m.name === 'Fresh Basil');
+    expect(missingBasil.substitute?.pantryItemName).toBe('Dried Oregano');
+
+    const updated = await request(app)
+      .patch(`/api/recipes/${id}`)
+      .send({
+        title: 'Roasted Oregano Pasta',
+        servings: 4,
+        prepMinutes: 22,
+        ingredients: [
+          { name: 'Pasta', quantity: 400, unit: 'g' },
+          { name: 'Dried Oregano', quantity: 2, unit: 'tsp' },
+        ],
+      });
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.title).toBe('Roasted Oregano Pasta');
+    expect(updated.body.data.servings).toBe(4);
+    expect(updated.body.data.matchedIngredients[0].name).toBe('Dried Oregano');
+
+    const badPatch = await request(app).patch(`/api/recipes/${id}`).send({});
+    expect(badPatch.status).toBe(400);
+    expect(badPatch.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });

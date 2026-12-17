@@ -1145,6 +1145,12 @@ textarea {
   color: var(--on-accent);
 }
 
+.chip-sub {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+}
+
 .recipe-steps {
   margin: 0;
   padding-left: 1.15rem;

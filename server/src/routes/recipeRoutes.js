@@ -6,12 +6,18 @@ import {
   cookRecipeSchema,
   createRecipeSchema,
   listRecipesQuerySchema,
+  updateRecipeSchema,
 } from '../validators/recipeValidator.js';
 
 const router = Router();
 
 router.get('/', validate({ query: listRecipesQuerySchema }), recipeController.listRecipes);
 router.post('/', validate({ body: createRecipeSchema }), recipeController.createRecipe);
+router.patch(
+  '/:id',
+  validate({ params: idParamsSchema, body: updateRecipeSchema }),
+  recipeController.updateRecipe
+);
 router.post(
   '/:id/cook',
   validate({ params: idParamsSchema, body: cookRecipeSchema }),

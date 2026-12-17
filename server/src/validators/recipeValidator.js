@@ -69,3 +69,9 @@ export const cookRecipeSchema = z
     servings: z.coerce.number().int().min(1).max(20).optional(),
   })
   .default({});
+
+export const updateRecipeSchema = createRecipeSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Provide at least one field to update',
+  });

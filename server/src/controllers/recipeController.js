@@ -11,6 +11,11 @@ export const createRecipe = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: recipe });
 });
 
+export const updateRecipe = asyncHandler(async (req, res) => {
+  const recipe = await recipeService.updateRecipe(req.validated.params.id, req.validated.body);
+  res.json({ success: true, data: recipe });
+});
+
 export const deleteRecipe = asyncHandler(async (req, res) => {
   const result = await recipeService.deleteRecipe(req.validated.params.id);
   res.json({ success: true, data: result });

@@ -85,6 +85,7 @@ const liveApi = {
   deleteItem: (id) => apiRequest(`/items/${id}`, { method: 'DELETE' }),
   listRecipes: (params, signal) => apiRequest('/recipes', { params, signal }),
   createRecipe: (body) => apiRequest('/recipes', { method: 'POST', body }),
+  updateRecipe: (id, body) => apiRequest(`/recipes/${id}`, { method: 'PATCH', body }),
   deleteRecipe: (id) => apiRequest(`/recipes/${id}`, { method: 'DELETE' }),
   cookRecipe: (id, servings) =>
     apiRequest(`/recipes/${id}/cook`, {

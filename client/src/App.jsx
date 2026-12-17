@@ -61,6 +61,7 @@ export function App() {
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [recipeModalOpen, setRecipeModalOpen] = useState(false);
+  const [editingRecipe, setEditingRecipe] = useState(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -304,9 +305,14 @@ export function App() {
     }
   }
 
-  async function handleCreateRecipe(payload) {
-    const created = await api.createRecipe(payload);
-    setBanner({ type: 'success', text: `Saved recipe "${created.title}".` });
+  async function handleSaveRecipe(payload, recipeId) {
+    if (recipeId) {
+      const updated = await api.updateRecipe(recipeId, payload);
+      setBanner({ type: 'success', text: `Updated recipe "${updated.title}".` });
+    } else {
+      const created = await api.createRecipe(payload);
+      setBanner({ type: 'success', text: `Saved recipe "${created.title}".` });
+    }
     await refreshAll();
   }
 
@@ -473,7 +479,14 @@ export function App() {
             onReadyOnlyChange={setReadyOnly}
             onCuisineChange={setSelectedCuisine}
             onSearchChange={setRecipeQuery}
-            onOpenNewRecipe={() => setRecipeModalOpen(true)}
+            onOpenNewRecipe={() => {
+              setEditingRecipe(null);
+              setRecipeModalOpen(true);
+            }}
+            onEditRecipe={(recipe) => {
+              setEditingRecipe(recipe);
+              setRecipeModalOpen(true);
+            }}
             onCookRecipe={handleCookRecipe}
             onShopMissing={handleShopMissing}
             onDeleteRecipe={handleDeleteRecipe}
@@ -507,8 +520,12 @@ export function App() {
 
       <RecipeFormModal
         isOpen={recipeModalOpen}
-        onClose={() => setRecipeModalOpen(false)}
-        onCreate={handleCreateRecipe}
+        initialRecipe={editingRecipe}
+        onClose={() => {
+          setRecipeModalOpen(false);
+          setEditingRecipe(null);
+        }}
+        onSave={handleSaveRecipe}
       />
     </div>
   );

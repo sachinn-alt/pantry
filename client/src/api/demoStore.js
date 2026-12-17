@@ -120,6 +120,55 @@ function getUsableItems(items) {
     .sort((a, b) => (a.daysRemaining ?? 9999) - (b.daysRemaining ?? 9999));
 }
 
+const SUBSTITUTIONS = {
+  basil: ['dried oregano', 'dried thyme', 'fresh cilantro'],
+  oregano: ['dried thyme', 'basil'],
+  thyme: ['dried oregano', 'basil'],
+  cilantro: ['fresh basil', 'curry leaf'],
+  'curry leaf': ['bay leaf', 'fresh cilantro'],
+  'bay leaf': ['dried thyme', 'dried oregano'],
+  'garam masala': ['cumin seed', 'cinnamon stick', 'cardamom pod'],
+  'cumin seed': ['garam masala', 'smoked paprika'],
+  'smoked paprika': ['red chili flake', 'garam masala'],
+  paprika: ['red chili flake', 'garam masala'],
+  'red chili flake': ['smoked paprika', 'black peppercorn'],
+  'chili flake': ['smoked paprika', 'black peppercorn'],
+  'coconut milk': ['yogurt'],
+  yogurt: ['coconut milk'],
+  pasta: ['basmati rice'],
+  'basmati rice': ['pasta'],
+  lemon: ['tomato'],
+  garlic: ['onion', 'ginger'],
+  ginger: ['garlic'],
+  onion: ['garlic'],
+  'chicken thigh': ['minced lamb', 'egg', 'shrimp'],
+  'minced lamb': ['chicken thigh', 'egg'],
+  shrimp: ['chicken thigh', 'egg'],
+};
+
+function findSubstitute(name, usableItems) {
+  const norm = normalizeName(name);
+  if (!norm) return null;
+  const core = stripPrep(norm);
+  const candidates = SUBSTITUTIONS[norm] ?? SUBSTITUTIONS[core];
+  if (!candidates) return null;
+
+  for (const cand of candidates) {
+    const match = usableItems.find(
+      (item) => item.quantity > 0 && !ingredientsMatch(norm, item.name) && ingredientsMatch(cand, item.name)
+    );
+    if (match) {
+      return {
+        pantryItemId: match._id,
+        pantryItemName: match.name,
+        quantity: match.quantity,
+        unit: match.unit,
+      };
+    }
+  }
+  return null;
+}
+
 function scoreRecipe(recipe, usableItems) {
   const matchedIngredients = [];
   const missingIngredients = [];
@@ -139,17 +188,22 @@ function scoreRecipe(recipe, usableItems) {
       matchedIngredients.push(entry);
       if (match.freshness === 'expiring_soon') expiringSoonMatches.push(entry);
     } else {
-      missingIngredients.push(ing);
+      missingIngredients.push({
+        ...ing,
+        substitute: findSubstitute(ing.name, usableItems),
+      });
     }
   }
 
   const total = recipe.ingredients.length || 1;
   const matchPercent = Math.round((matchedIngredients.length / total) * 100);
   const canCookNow = missingIngredients.length === 0;
+  const substitutableCount = missingIngredients.filter((m) => Boolean(m.substitute)).length;
   return {
     ...recipe,
     matchPercent,
     canCookNow,
+    substitutableCount,
     urgencyScore: matchPercent + expiringSoonMatches.length * 25,
     matchedIngredients,
     missingIngredients,
@@ -370,6 +424,20 @@ export const demoApi = {
     state.recipes.push(created);
     writeState(state);
     return scoreRecipe(created, getUsableItems(state.items));
+  },
+  async updateRecipe(id, body) {
+    const state = readState();
+    const idx = state.recipes.findIndex((r) => r._id === id);
+    if (idx === -1) throw new Error('Recipe not found');
+    const existing = state.recipes[idx];
+    const nextCuisine = body.cuisine ?? existing.cuisine;
+    const nextImageUrl =
+      body.imageId === null
+        ? resolveDemoCuisineImage(nextCuisine)
+        : (body.imageId && state.images?.[body.imageId]) || existing.imageUrl;
+    state.recipes[idx] = { ...existing, ...body, imageUrl: nextImageUrl };
+    writeState(state);
+    return scoreRecipe(state.recipes[idx], getUsableItems(state.items));
   },
   async deleteRecipe(id) {
     const state = readState();

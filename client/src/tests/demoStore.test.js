@@ -51,4 +51,32 @@ describe('Static Demo Store (GitHub Pages Mode)', () => {
     expect(generated.generatedCount).toBeGreaterThan(0);
     expect(generated.estimatedTotal).toBeGreaterThan(0);
   });
+
+  it('supports editing recipes and discovering in-stock ingredient substitutes in demo store', async () => {
+    const pasta = await demoApi.createRecipe({
+      title: 'Saffron Lemon Pasta',
+      cuisine: 'Italian',
+      prepMinutes: 20,
+      servings: 2,
+      ingredients: [
+        { name: 'Pasta', quantity: 200, unit: 'g' },
+        { name: 'Yogurt', quantity: 1, unit: 'cup' }, // Expired in seed -> suggests Coconut Milk once stocked
+      ],
+      instructions: ['Boil pasta', 'Stir in sauce'],
+    });
+    expect(pasta.title).toBe('Saffron Lemon Pasta');
+
+    await demoApi.bulkRestock([{ id: 'demo-i29', addQuantity: 400 }]); // Restock Coconut Milk
+    const refreshed = await demoApi.listRecipes({ cuisine: 'Italian' });
+    const scoredPasta = refreshed.find((r) => r._id === pasta._id);
+    const missingYogurt = scoredPasta.missingIngredients.find((m) => m.name === 'Yogurt');
+    expect(missingYogurt.substitute?.pantryItemName).toBe('Coconut Milk');
+
+    const edited = await demoApi.updateRecipe(pasta._id, {
+      title: 'Coconut Lemon Herb Pasta',
+      servings: 4,
+    });
+    expect(edited.title).toBe('Coconut Lemon Herb Pasta');
+    expect(edited.servings).toBe(4);
+  });
 });

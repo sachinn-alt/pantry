@@ -28,7 +28,7 @@ Most people forget when fresh groceries expire and end up wasting food or over-b
   - Smart ingredient normalization handles plurals (`Bay Leaves` → `bay leaf`, `Green Chilies` → `green chili`) and prep modifiers (`Ground Cumin` ↔ `Cumin Seeds`, `Fresh Basil` ↔ `Dried Basil`, `Boneless Chicken Thighs` ↔ `Chicken Thighs`).
   - Excludes expired stock, ranks `100% Ready` dishes first, and gives priority boosts to recipes rescuing expiring-soon meats, herbs, or produce.
   - **Dynamic Servings Scaler & Cook Receipt**: Adjust target servings (`-` / `+`) to scale ingredient quantities live and deduct scaled stock in MongoDB (FIFO expiry priority + `tsp ↔ tbsp` / `g ↔ kg` unit conversion), returning a live Cook Receipt.
-  - **Add Missing to Shopping List & Custom Recipes**: Queue missing ingredients onto the Shopping List or create custom multi-cuisine recipes.
+  - **Add Missing to Shopping List & Custom Recipes**: Queue missing ingredients onto the Shopping List, suggest stocked culinary substitutes (`Swap w/ ...`) for missing herbs/spices/proteins, or create and edit custom multi-cuisine recipes.
 - **Buy-List & Estimated Cost Generator**:
   - Auto-generate a buy list from low-stock/expired items (`mode: "low_and_expired"`) or missing ingredients for a selected cuisine (`mode: "cuisine"`).
   - Track `plannedBuyQty`, `estimatedUnitPrice`, live line totals, category cost breakdowns, currency (`₹`, `$`, `€`, `£`), and target budget remaining/overage warnings.
@@ -213,6 +213,7 @@ A static frontend demo (using seeded `localStorage` data via `VITE_DEMO_MODE=tru
 | `DELETE /api/items/:id` | Remove an item |
 | `GET /api/recipes` | List recipes (`q`, `cuisine`, `readyOnly`) scored against live pantry stock |
 | `POST /api/recipes` | Add a custom multi-cuisine recipe |
+| `PATCH /api/recipes/:id` | Update a recipe's ingredients, servings, instructions, or dish image |
 | `POST /api/recipes/:id/cook` | Deduct scaled ingredients (`{ servings }`) and auto-flag low stock |
 | `POST /api/recipes/:id/shop-missing` | Add missing/expired recipe ingredients onto the shopping list |
 | `DELETE /api/recipes/:id` | Delete a recipe |

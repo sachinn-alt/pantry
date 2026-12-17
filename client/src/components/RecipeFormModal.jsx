@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { CUISINE_STYLES } from '../constants/pantryOptions.js';
 import { formatApiError } from '../utils/formatters.js';
@@ -34,10 +34,41 @@ function parseIngredientLines(text) {
     });
 }
 
-export function RecipeFormModal({ isOpen, onClose, onCreate }) {
+function formatIngredientsText(ingredients) {
+  if (!Array.isArray(ingredients)) return '';
+  return ingredients.map((ing) => `${ing.name}, ${ing.quantity}, ${ing.unit || 'pcs'}`).join('\n');
+}
+
+export function RecipeFormModal({ isOpen, initialRecipe = null, onClose, onSave, onCreate }) {
   const [form, setForm] = useState(INITIAL_RECIPE);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMsg('');
+    if (initialRecipe) {
+      setForm({
+        title: initialRecipe.title || '',
+        cuisine: initialRecipe.cuisine || 'Indian',
+        prepMinutes: String(initialRecipe.prepMinutes ?? 20),
+        servings: String(initialRecipe.servings ?? 2),
+        ingredientsText: formatIngredientsText(
+          initialRecipe.ingredients ?? [
+            ...(initialRecipe.matchedIngredients || []),
+            ...(initialRecipe.missingIngredients || []),
+          ]
+        ),
+        instructionsText: Array.isArray(initialRecipe.instructions)
+          ? initialRecipe.instructions.join('\n')
+          : '',
+        imageId: initialRecipe.imageId || null,
+        previewUrl: initialRecipe.imageUrl || '',
+      });
+    } else {
+      setForm(INITIAL_RECIPE);
+    }
+  }, [isOpen, initialRecipe]);
 
   if (!isOpen) return null;
 
@@ -69,17 +100,28 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
       return;
     }
 
+    const clearedExistingImage = Boolean(initialRecipe && initialRecipe.imageUrl && !form.previewUrl);
+    const payload = {
+      title: form.title.trim(),
+      cuisine: form.cuisine,
+      prepMinutes: Number.parseInt(form.prepMinutes, 10) || 20,
+      servings: Number.parseInt(form.servings, 10) || 2,
+      ingredients,
+      instructions,
+      ...(form.imageId
+        ? { imageId: form.imageId }
+        : clearedExistingImage
+        ? { imageId: null }
+        : {}),
+    };
+
     setSubmitting(true);
     try {
-      await onCreate({
-        title: form.title.trim(),
-        cuisine: form.cuisine,
-        prepMinutes: Number.parseInt(form.prepMinutes, 10) || 20,
-        servings: Number.parseInt(form.servings, 10) || 2,
-        ingredients,
-        instructions,
-        ...(form.imageId ? { imageId: form.imageId } : {}),
-      });
+      if (onSave) {
+        await onSave(payload, initialRecipe?._id ?? null);
+      } else if (onCreate) {
+        await onCreate(payload);
+      }
       setForm(INITIAL_RECIPE);
       onClose();
     } catch (error) {
@@ -94,7 +136,9 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
       <div className="modal-card">
         <div className="modal-header">
           <div>
-            <h2 id="recipe-modal-title">Add Multi-Cuisine Recipe</h2>
+            <h2 id="recipe-modal-title">
+              {initialRecipe ? 'Edit Multi-Cuisine Recipe' : 'Add Multi-Cuisine Recipe'}
+            </h2>
             <p className="modal-subtitle">
               Add a dish to match against your live pantry inventory and auto-deduct stock.
             </p>
@@ -219,7 +263,7 @@ export function RecipeFormModal({ isOpen, onClose, onCreate }) {
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Saving...' : 'Save Recipe'}
+              {submitting ? 'Saving...' : initialRecipe ? 'Save Changes' : 'Save Recipe'}
             </button>
           </div>
         </form>

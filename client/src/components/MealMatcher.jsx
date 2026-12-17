@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeftRight,
   CheckCircle2,
   Clock,
   Minus,
+  Pencil,
   Plus,
   Search,
   ShoppingCart,
@@ -32,6 +34,7 @@ export function MealMatcher({
   onCuisineChange,
   onSearchChange,
   onOpenNewRecipe,
+  onEditRecipe,
   onCookRecipe,
   onShopMissing,
   onDeleteRecipe,
@@ -295,11 +298,24 @@ export function MealMatcher({
                           return (
                             <span
                               key={`x-${i}`}
-                              className="chip chip-missing"
-                              title="Missing or expired"
+                              style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.3rem' }}
                             >
-                              <AlertCircle size={11} aria-hidden="true" />
-                              Missing: {ing.name} ({qty} {ing.unit})
+                              <span
+                                className="chip chip-missing"
+                                title="Missing or expired"
+                              >
+                                <AlertCircle size={11} aria-hidden="true" />
+                                Missing: {ing.name} ({qty} {ing.unit})
+                              </span>
+                              {ing.substitute ? (
+                                <span
+                                  className="chip chip-sub"
+                                  title={`In stock substitute: ${ing.substitute.pantryItemName} (${ing.substitute.quantity} ${ing.substitute.unit})`}
+                                >
+                                  <ArrowLeftRight size={10} aria-hidden="true" />
+                                  Swap w/ {ing.substitute.pantryItemName}
+                                </span>
+                              ) : null}
                             </span>
                           );
                         })}
@@ -360,14 +376,26 @@ export function MealMatcher({
                         </button>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn btn-danger-outline btn-icon"
-                        aria-label={`Delete recipe ${recipe.title}`}
-                        onClick={() => setConfirmDeleteId(recipe._id)}
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                      <div style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
+                        {onEditRecipe ? (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-icon"
+                            aria-label={`Edit recipe ${recipe.title}`}
+                            onClick={() => onEditRecipe(recipe)}
+                          >
+                            <Pencil size={13} />
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="btn btn-danger-outline btn-icon"
+                          aria-label={`Delete recipe ${recipe.title}`}
+                          onClick={() => setConfirmDeleteId(recipe._id)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </SpotlightCard>

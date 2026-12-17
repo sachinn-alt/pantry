@@ -3,6 +3,7 @@ import { Recipe } from '../models/Recipe.js';
 import { AppError } from '../utils/AppError.js';
 import {
   computeFreshnessStatus,
+  findSubstituteForIngredient,
   ingredientsMatch,
   normalizeIngredientName,
 } from '../utils/pantryHelpers.js';
@@ -91,10 +92,12 @@ function scoreRecipe(recipe, usableItems) {
         expiringSoonMatches.push(entry);
       }
     } else {
+      const ingNorm = ing.normalizedName || normalizeIngredientName(ing.name);
       missingIngredients.push({
         name: ing.name,
         quantity: ing.quantity,
         unit: ing.unit,
+        substitute: findSubstituteForIngredient(ingNorm, usableItems),
       });
     }
   }
@@ -102,6 +105,7 @@ function scoreRecipe(recipe, usableItems) {
   const totalCount = recipe.ingredients.length || 1;
   const matchPercent = Math.round((matchedIngredients.length / totalCount) * 100);
   const canCookNow = missingIngredients.length === 0;
+  const substitutableCount = missingIngredients.filter((m) => Boolean(m.substitute)).length;
   // Bonus weight encourages using ingredients expiring within 3 days before they spoil.
   const urgencyScore = matchPercent + expiringSoonMatches.length * 25;
 
@@ -110,6 +114,7 @@ function scoreRecipe(recipe, usableItems) {
     imageUrl: recipe.imageId ? `/api/images/${recipe.imageId}` : null,
     matchPercent,
     canCookNow,
+    substitutableCount,
     urgencyScore,
     matchedIngredients,
     missingIngredients,
@@ -154,26 +159,60 @@ export async function listRecipes({ q, cuisine, readyOnly } = {}) {
     });
 }
 
+async function resolveRecipeImageId(imageId, cuisine, currentImageId = undefined) {
+  if (imageId) {
+    await ensureImageExists(imageId);
+    return imageId;
+  }
+  if (imageId === null || currentImageId === undefined) {
+    return (
+      (await findImageIdByKey(resolveCuisineImageKey(cuisine))) ??
+      (await findImageIdByKey('cuisine-indian'))
+    );
+  }
+  return currentImageId;
+}
+
+async function scoreSingleRecipe(recipeObj) {
+  const pantryDocs = await PantryItem.find({}).lean();
+  const usableItems = getUsablePantryItems(pantryDocs);
+  return scoreRecipe(recipeObj, usableItems);
+}
+
 /**
  * Creates a new custom recipe and returns it scored against current pantry stock.
  */
 export async function createRecipe(payload) {
-  let imageId = payload.imageId ?? null;
-  if (imageId) {
-    await ensureImageExists(imageId);
-  } else {
-    imageId =
-      (await findImageIdByKey(resolveCuisineImageKey(payload.cuisine))) ??
-      (await findImageIdByKey('cuisine-indian'));
-  }
-
+  const imageId = await resolveRecipeImageId(payload.imageId, payload.cuisine);
   const created = await Recipe.create({
     ...payload,
     imageId,
   });
-  const pantryDocs = await PantryItem.find({}).lean();
-  const usableItems = getUsablePantryItems(pantryDocs);
-  return scoreRecipe(created.toObject(), usableItems);
+  return scoreSingleRecipe(created.toObject());
+}
+
+/**
+ * Updates an existing recipe's details, ingredients, or dish image and re-scores stock match.
+ */
+export async function updateRecipe(id, payload) {
+  const existing = await Recipe.findById(id);
+  if (!existing) {
+    throw new AppError('Recipe not found', 404, 'RECIPE_NOT_FOUND');
+  }
+
+  const nextCuisine = payload.cuisine ?? existing.cuisine;
+  const nextImageId = await resolveRecipeImageId(payload.imageId, nextCuisine, existing.imageId);
+
+  const updatableFields = ['title', 'cuisine', 'prepMinutes', 'servings', 'ingredients', 'instructions'];
+  for (const field of updatableFields) {
+    if (payload[field] !== undefined) {
+      existing[field] = payload[field];
+    }
+  }
+  existing.imageId = nextImageId;
+
+  await existing.save();
+  return scoreSingleRecipe(existing.toObject());
 }
 
 /**
